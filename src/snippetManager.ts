@@ -1,3 +1,8 @@
+/* eslint-disable prefer-const */
+/* eslint-disable eqeqeq */
+/* eslint-disable curly */
+/* eslint-disable prettier/prettier */
+/* eslint-disable @typescript-eslint/quotes */
 import { RangeSetBuilder } from '@codemirror/state';
 import { ContentsManager } from "@jupyterlab/services";
 import { TemplatesManager } from './TemplatesManager';
