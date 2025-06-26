@@ -99,8 +99,6 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
     }
   })
 
-  
-
 
   /**
    * Adding command that allows their highlighted code to be saved as a template.

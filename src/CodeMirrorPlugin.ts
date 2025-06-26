@@ -28,9 +28,23 @@ let currentView: EditorView | null = null;
 export function CodeMirrorExtension(snippetsManager: SnippetsManager): Extension {
   if(!saveSnippetListenerRegistered){
     saveSnippetListenerRegistered = true;
+    
+    const handleEvent = (event: Event)=>{
+      if(!currentView){
+        console.warn("No active view");
+        return;
+      }
+      currentView.dispatch({
+        effects: []
+        });
+      };
+    document.addEventListener('TemplateDeleted',handleEvent);
+    document.addEventListener('Toggle Template Highlight',handleEvent);
 
+    // This event listener will now be registered only once
     document.addEventListener('Save Code Snippet', (event) => {
-    const templateID = (event as CustomEvent).detail.templateID;
+      const templateID = (event as CustomEvent).detail.templateID;
+      
       if (!currentView) {
         console.warn("No active editor view available");
         return;
@@ -166,6 +180,7 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager): Extension
           snippetsManager.update(update.view, update);
           this.decorations = snippetsManager.assignDecorations(update.view);
         }
+
       }
     },
     {

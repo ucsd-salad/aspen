@@ -111,6 +111,7 @@ export class SnippetsManager {
     console.log(`Snippets remaining after delete:`, this.snippetTracker);
   }
 
+  //UNLESS I MAKE UPDATE TAKE IN ANOTHER VARABLE BEING EXIT SNIPPET AND IF ITS TRUE THEN DONT EXPAND AND SAME WITH THE OTHER THING???
   /**
    * Updates all snippet line positions after editor changes
    * 
@@ -144,6 +145,7 @@ export class SnippetsManager {
         for (const snippet of this.snippetTracker) {
           let { start_line, end_line } = snippet;
           if (snippet.cell_id !== cellID) continue; 
+          //  Text inserted above 
           //  Text inserted above 
           if (fromA < oldDoc.line(start_line).from) {
             start_line += insertedLines - removedLines;
