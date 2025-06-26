@@ -26,7 +26,7 @@ import { IEditorExtensionRegistry } from '@jupyterlab/codemirror'; // Interface 
  * @param extensions extensions - The registry for CodeMirror editor extensions
  */
 function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions: IEditorExtensionRegistry) {
-  console.log("real drag and drop cursor fix");
+  console.log("perhaps perhaps");
   const { commands } = app;
 
   const contentsManager = new ContentsManager();
@@ -111,13 +111,19 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
       const snippet : string = window.getSelection()?.toString() || '';
       if (snippet){
         const template = await libraryWidget.createTemplate(snippet);
-
-        document.dispatchEvent(new CustomEvent('Save Code Snippet', {
-          detail: {
-            snippetText: snippet,
-            templateID: template.id
-          }
-        }));
+        
+        if (template) {
+          document.dispatchEvent(new CustomEvent('Save Code Snippet', {
+            detail: {
+              snippetText: snippet,
+              templateID: template.id
+            }
+          }));
+          console.log("Event Listener Dispatched!!!");
+        }
+        else {
+          console.error("Template creation failed.")
+        }
       }
     },
   }); 
@@ -190,12 +196,12 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
   app.contextMenu.addItem({
     command: 'templates:push',
     selector: '.jp-FileEditor',
-    rank : 2
+    rank : 1
   });
   app.contextMenu.addItem({
     command: 'templates:push',
     selector: '.jp-Notebook',
-    rank: 2
+    rank: 1
   });
 
 
