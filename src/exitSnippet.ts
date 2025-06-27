@@ -1,21 +1,21 @@
+/* eslint-disable prettier/prettier */
 import { EditorView, keymap } from '@codemirror/view';
 
 let triggeredByCtrlEnter = false;
 
 export const customKeymap = keymap.of([
   {
-    key: "Ctrl-Shift-Enter", run: exitSnippet
+    key: 'Ctrl-Shift-Enter', run: exitSnippet
   }
 ]);
 
 export function exitSnippet(view: EditorView): boolean {
   setTriggeredByCtrlEnter(true);
-  console.log('exit');
   const { state } = view;
   const changes = {
     from: state.selection.main.from,
     to: state.selection.main.to,
-    insert: "\n",
+    insert: '\n',
   };
   view.dispatch({ changes });
   return true; 

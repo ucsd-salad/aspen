@@ -1,3 +1,6 @@
+/* eslint-disable curly */
+/* eslint-disable @typescript-eslint/quotes */
+/* eslint-disable prettier/prettier */
 import { Extension } from '@codemirror/state';
 import {
   DecorationSet,
@@ -23,50 +26,32 @@ let currentView: EditorView | null = null;
  * @returns ViewPluginExtension. Create a plugin for a class whose constructor takes a single editor view as argument.
  */
 export function CodeMirrorExtension(snippetsManager: SnippetsManager): Extension {
-
-  if (!saveSnippetListenerRegistered) {
+  if(!saveSnippetListenerRegistered){
     saveSnippetListenerRegistered = true;
-    
-    const handleEvent = (event: Event)=>{
-      if(!currentView){
-        console.warn("No active view");
-        return;
-      }
-      currentView.dispatch({
-        effects: []
-        });
-      };
-    document.addEventListener('TemplateDeleted',handleEvent);
-    document.addEventListener('Toggle Template Highlight',handleEvent);
 
     document.addEventListener('Save Code Snippet', (event) => {
-      const templateID = (event as CustomEvent).detail.templateID;
-      
+    const templateID = (event as CustomEvent).detail.templateID;
       if (!currentView) {
         console.warn("No active editor view available");
         return;
-      }
-      const selection = currentView.state.selection.main;
-      const startLine = currentView.state.doc.lineAt(selection.from).number;
-      const endLine = currentView.state.doc.lineAt(selection.to).number;
-      
-  
-      const droppedText = currentView.state.sliceDoc(selection.from, selection.to).trim();
-      
-      if (!droppedText) {
-        console.warn("Skipping empty snippet");
-        return; // Do not create an empty snippet
-      }
-     
-      setTimeout(() => {
-        snippetsManager.update(currentView!);
-        snippetsManager.create(currentView!, startLine, endLine, templateID, droppedText);
-        snippetsManager.assignDecorations(currentView!);
-      }, 10);
+        }
+        const selection = currentView.state.selection.main;
+        const startLine = currentView.state.doc.lineAt(selection.from).number;
+        const endLine = currentView.state.doc.lineAt(selection.to).number;
+        const droppedText = currentView.state.sliceDoc(selection.from, selection.to).trim();    
+        if (!droppedText) {
+          console.warn("Skipping empty snippet");
+          return; // Do not create an empty snippet
+          }
+          
+        setTimeout(() => {
+          snippetsManager.update(currentView!);
+          snippetsManager.create(currentView!, startLine, endLine, templateID, droppedText);
+          snippetsManager.assignDecorations(currentView!);
+          }, 10);
 
-    });
-  }
-  
+     });}
+
   const viewPlugin = ViewPlugin.fromClass(
     class {
       /** The current set of decorations in the editor */
@@ -132,6 +117,23 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager): Extension
             });
           }, 10); // A small delay to ensure updates are applied after the text is dropped
         });
+
+        /**
+         * Handles the refresh decorations for when the template is deleted 
+         * and when the toggle button is clicked.
+         */
+        const handleEvent = (event: Event)=>{
+        if(!view){
+          console.warn("No active view");
+          return;
+        }
+        view.dispatch({
+          effects: []
+          });
+          };
+        document.addEventListener('TemplateDeleted',handleEvent);
+        document.addEventListener('Toggle Template Highlight',handleEvent);
+
       }
       
       /**
