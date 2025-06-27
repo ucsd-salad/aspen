@@ -1,27 +1,18 @@
-/* eslint-disable curly */
-/* eslint-disable @typescript-eslint/quotes */
-/* eslint-disable prettier/prettier */
 import { Extension } from '@codemirror/state';
 import {
   DecorationSet,
   EditorView,
   ViewPlugin,
   ViewUpdate,
+  keymap
 } from '@codemirror/view';
 import { SnippetsManager } from './snippetManager';
-import { keymap } from '@codemirror/view';
 import { defaultKeymap} from '@codemirror/commands';
-import { exitSnippet } from './exitSnippet';
+import { customKeymap } from './exitSnippet';
 
 // Create a global flag to track if the event listener has been registered
 let saveSnippetListenerRegistered = false;
 let currentView: EditorView | null = null;
-export const customKeymap = keymap.of([
-    {
-      key: "Ctrl-Shift-Enter", run: exitSnippet
-    }
-  ]);
-
 /**
  * 
  * This serves as the main entry point for integrating CodeMirror into the ASPEN extension.
@@ -32,6 +23,7 @@ export const customKeymap = keymap.of([
  * @returns ViewPluginExtension. Create a plugin for a class whose constructor takes a single editor view as argument.
  */
 export function CodeMirrorExtension(snippetsManager: SnippetsManager): Extension {
+
   if (!saveSnippetListenerRegistered) {
     saveSnippetListenerRegistered = true;
     
@@ -47,7 +39,6 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager): Extension
     document.addEventListener('TemplateDeleted',handleEvent);
     document.addEventListener('Toggle Template Highlight',handleEvent);
 
-    // This event listener will now be registered only once
     document.addEventListener('Save Code Snippet', (event) => {
       const templateID = (event as CustomEvent).detail.templateID;
       
@@ -114,8 +105,6 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager): Extension
          
           const dragContent = event.dataTransfer?.getData('application/json');
           const droppedText = event.dataTransfer?.getData('text/plain');
-          console.log("dropped text app/json", dragContent);
-          console.log("dropped text text/plain", droppedText);
   
           if (!dragContent) return;
           if (!droppedText) return;
@@ -127,9 +116,7 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager): Extension
           const selection = view.state.selection.main;
           const dropPos = selection.from;
           const startLine = view.state.doc.lineAt(dropPos).number;
-          //console.log("Start line", startLine);
           const endLine = startLine + droppedText.split('\n').length - 1;
-          //console.log("End line,", endLine);
           const templateID = parsedText.templateID;
   
           snippetsManager.create(view, startLine + 1, endLine - 1, templateID, droppedText);
@@ -137,7 +124,6 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager): Extension
           setTimeout(() => {
             snippetsManager.update(view);
             this.decorations = snippetsManager.assignDecorations(view);
-
             // move cursor to end of inserted text, so that there is no selection
             const cursorPos = dropPos + droppedText.length;
             view.dispatch({
@@ -178,7 +164,6 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager): Extension
           snippetsManager.update(update.view, update);
           this.decorations = snippetsManager.assignDecorations(update.view);
         }
-
       }
     },
     {

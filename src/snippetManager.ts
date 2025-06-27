@@ -1,8 +1,3 @@
-/* eslint-disable prefer-const */
-/* eslint-disable eqeqeq */
-/* eslint-disable curly */
-/* eslint-disable prettier/prettier */
-/* eslint-disable @typescript-eslint/quotes */
 import { RangeSetBuilder } from '@codemirror/state';
 import { ContentsManager } from "@jupyterlab/services";
 import { TemplatesManager } from './TemplatesManager';
@@ -37,7 +32,7 @@ export class SnippetsManager {
     this.cellMap = new Map();
     this.cellCounter = 0;
     this.templatesManager = templates;
-    //this.contentsManager = contentsManager;
+
     /**Purpose: If the template is deleted it will call deleteSnippets */
     document.addEventListener('TemplateDeleted', (event: Event) => {
     const customEvent = event as CustomEvent;
@@ -111,7 +106,6 @@ export class SnippetsManager {
     console.log(`Snippets remaining after delete:`, this.snippetTracker);
   }
 
-  //UNLESS I MAKE UPDATE TAKE IN ANOTHER VARABLE BEING EXIT SNIPPET AND IF ITS TRUE THEN DONT EXPAND AND SAME WITH THE OTHER THING???
   /**
    * Updates all snippet line positions after editor changes
    * 
@@ -154,15 +148,14 @@ export class SnippetsManager {
           else if (fromA >= oldDoc.line(start_line).from && toA <= oldDoc.line(end_line).to) {
                 const atStart = (fromA === oldDoc.line(start_line).from);
                 const AtEnd = (toA === oldDoc.line(end_line).to);
+
                 if(AtEnd && getTriggeredByCtrlEnter()){
                   setTriggeredByCtrlEnter(false);
-                  console.log("exit snippet at bottom");
                   continue;
                 }
                 else if(atStart && getTriggeredByCtrlEnter()){
                   setTriggeredByCtrlEnter(false);
                   start_line += 1;
-                  console.log("exit at top");
                 }
             end_line += insertedLines - removedLines;
           }
@@ -187,7 +180,6 @@ export class SnippetsManager {
           })
         }
       });
-      console.log("Updated snippet tracker:", this.snippetTracker);
     }
 
   /**
@@ -210,7 +202,6 @@ export class SnippetsManager {
     if (!cellID) return Decoration.none;
     const builder = new RangeSetBuilder<Decoration>();
     
-    //Issue here is that snippetsInCell does not have have the the save snippet in here 
     const snippetsInCell = this.snippetTracker
     .filter(s => s.cell_id === cellID)
     .filter(s => this.templatesManager.activeTemplateHighlightIds.has(s.template_id))
@@ -228,7 +219,6 @@ export class SnippetsManager {
       const template = this.templatesManager.get(snippet.template_id);
       const borderColor = template ? template.color : undefined;
 
-      // Apply borders to snippet start & end, currently using pink (#FFC0CB)
       builder.add(startLine.from, startLine.from, Decoration.line({
           attributes: { 
             style: `border-top: 2px solid ${borderColor}; border-left: 2px solid ${borderColor}; border-right: 2px solid ${borderColor};`,
