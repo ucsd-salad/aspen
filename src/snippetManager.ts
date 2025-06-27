@@ -30,9 +30,9 @@ import {
 export class SnippetsManager {
   public cellCounter; /** Counter for generating unique cell IDs */
   public snippetTracker: Snippet[]; /** Array to keep track of all active snippets */
-  public cellMap: Map<EditorView, number>; /** Map to associate editor views with their unique cell IDs */
-  //private contentsManager : ContentsManager;
+  public cellMap: Map<EditorView, string>; /** Map to associate editor views with their unique cell IDs */
   private templatesManager : TemplatesManager;
+
   /**
    * Initializes a new instance of the SnippetsManager
    */
@@ -41,7 +41,6 @@ export class SnippetsManager {
     this.cellMap = new Map();
     this.cellCounter = 0;
     this.templatesManager = templates;
-    //this.contentsManager = contentsManager;
     /**Purpose: If the template is deleted it will call deleteSnippets */
     document.addEventListener('TemplateDeleted', (event: Event) => {
     const customEvent = event as CustomEvent;
@@ -61,12 +60,21 @@ export class SnippetsManager {
    * If the view already has an ID, returns the existing ID.
    * Otherwise, increments the counter and assigns a new ID.
    */
+  /** 
   assignCellID(view: EditorView) {
     if (!this.cellMap.has(view)) {
       this.cellCounter++;
       this.cellMap.set(view, this.cellCounter);
     }
     return this.cellMap.get(view) ?? 0;
+  }*/
+
+  
+  assignCellID2(view : EditorView, cell_id : string) {
+    if(!this.cellMap.has(view)) {
+      this.cellMap.set(view, cell_id);
+    }
+    return this.cellMap.get(view);
   }
 
   /**
@@ -81,11 +89,29 @@ export class SnippetsManager {
    * Method is called when a template is dropped or pasted into the editor.
    * It creates a new Snippet object and adds it to the snippetTracker.
    */
-  create(view: EditorView, startLine: number, endLine: number, templateID: string, content: string) {
-    const cellID = this.assignCellID(view);
+  create(view: EditorView, startLine: number, endLine: number, templateID: string, content: string, notebookId : string, cellIndex : string) {
+    console.log("cellIndex passed to assignCellID2:", cellIndex);
+    console.log("INSIDE CREATE!")
+    const cellID = this.assignCellID2(view, cellIndex);
+    //const cellID = this.assignCellID(view);
+    if (cellID == undefined){
+      console.log("FAILURE CASE REACHED")
+      return
+    }
+    /**
     const snippet = {
       id: `${Date.now()}`,
       cell_id: cellID, 
+      content: content,
+      start_line: startLine,
+      end_line: endLine,
+      template_id: templateID
+    } */
+
+    const snippet = {
+      id: `${Date.now()}`,
+      notebook_id : notebookId,
+      cell_id: cellID ?? "", 
       content: content,
       start_line: startLine,
       end_line: endLine,
@@ -203,16 +229,16 @@ export class SnippetsManager {
 
     const builder = new RangeSetBuilder<Decoration>();
     
-    console.log("snippetTracker: CHECKKK", this.snippetTracker);
-    console.log("cellID: ", this.templatesManager.activeTemplateHighlightIds);
+    //console.log("snippetTracker: CHECKKK", this.snippetTracker);
+    //console.log("cellID: ", this.templatesManager.activeTemplateHighlightIds);
     //Issue here is that snippetsInCell does not have have the the save snippet in here 
     const snippetsInCell = this.snippetTracker
     .filter(s => s.cell_id === cellID)
     .filter(s => this.templatesManager.activeTemplateHighlightIds.has(s.template_id))
     .sort((a, b) => a.start_line - b.start_line);
 
-    console.log("Snippets in cell:", snippetsInCell);
-    console.log("active template highlight IDs:", this.templatesManager.activeTemplateHighlightIds);
+    //console.log("Snippets in cell:", snippetsInCell);
+    //console.log("active template highlight IDs:", this.templatesManager.activeTemplateHighlightIds);
 
     //goes through the snippetTracker and checks startline/endline for each
     for (const snippet of snippetsInCell) {

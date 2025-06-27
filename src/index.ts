@@ -16,7 +16,7 @@ import { SnippetsManager } from './snippetManager';
 import { Synchronization } from './Synchronization'
 import { CodeMirrorExtension } from './CodeMirrorPlugin';
 import { IEditorExtensionRegistry } from '@jupyterlab/codemirror'; // Interface for registering CodeMirror Extensions
-
+import { INotebookTracker } from "@jupyterlab/notebook"
 
 /**
  * Activation function for our extension. Function is called
@@ -26,7 +26,7 @@ import { IEditorExtensionRegistry } from '@jupyterlab/codemirror'; // Interface 
  * @param restorer restorer - The layout restorer service for preserving widget state
  * @param extensions extensions - The registry for CodeMirror editor extensions
  */
-function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions: IEditorExtensionRegistry) {
+function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions: IEditorExtensionRegistry, notebookTracker : INotebookTracker) {
   console.log("perhaps perhaps");
   const { commands } = app;
 
@@ -38,43 +38,6 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
   libraryWidget.id = "jupyterlab-librarywidget-sidebarRight";
   libraryWidget.title.iconClass = 'jp-SideBar-tabIcon'; 
   libraryWidget.title.caption = "Library display of templates";
-
-  /**
-   * Event Listener for when a template is copied from the library.
-   * Before getting saved to the clipboard, we want to attach a marker as well as its ID onto it in JSON format.
-   * @param event - The ClipboardEvent object containing information about the copy action
-   * @property {DataTransfer} event.clipboardData - The DataTransfer object that provides access to data on the clipboard
-   *   Methods include:
-   *     - setData(format, data): Sets data of the specified format onto the clipboard
-   *     - getData(format): Retrieves data of the specified format from the clipboard
-   *     - clearData([format]): Removes data of the specified format or all formats
-   */
-
-/**
-  document.addEventListener("click", async (event) => {
-    const target  = event.target as HTMLElement;
-    if (target.classList.contains("template-copy")) {
-      console.log("Copy button clicked, checking clipboard data");
-
-      try {
-        const clipboardText = await navigator.clipboard.readText();
-        console.log("Clipboard content:", clipboardText);
-  
-        const clipboardData = JSON.parse(clipboardText);
-  
-        if(clipboardData.marker === "aspen-template") {
-          console.log("Template was copied:", clipboardData.id);
-        }
-        else{
-          console.warn("Clipboard does not contain a valid template.");
-        }
-      }
-      catch(err){
-        console.error("Error reading clipboard:", err);
-      }
-    }
-  });
-*/
 
   /**
  * Event Listener for when a template is dragged from the library.
@@ -216,8 +179,8 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
   extensions.addExtension({
     name: '@aspen/codemirror_plugin',
     factory: () => ({
-      extension: CodeMirrorExtension(snippetsManager),
-      instance: () => CodeMirrorExtension(snippetsManager),
+      extension: CodeMirrorExtension(snippetsManager, notebookTracker),
+      instance: () => CodeMirrorExtension(snippetsManager, notebookTracker),
       reconfigure: () => null
     })
   });
@@ -233,7 +196,7 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
 const aspen: JupyterFrontEndPlugin<void> = {
   id : 'aspen-extension', 
   autoStart: true,
-  requires : [ ILayoutRestorer, IEditorExtensionRegistry],
+  requires : [ ILayoutRestorer, IEditorExtensionRegistry, INotebookTracker],
   activate: activate
 };
 

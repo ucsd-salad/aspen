@@ -9,11 +9,15 @@ import {
   ViewUpdate,
 } from '@codemirror/view';
 import { SnippetsManager } from './snippetManager';
+import { INotebookTracker, NotebookPanel } from "@jupyterlab/notebook"
+
 
 // Create a global flag to track if the event listener has been registered
 let saveSnippetListenerRegistered = false;
 let currentView: EditorView | null = null;
-
+let notebookPanel : NotebookPanel | null;
+let notebookId : string 
+let cellId : string | undefined;
 /**
  * 
  * This serves as the main entry point for integrating CodeMirror into the ASPEN extension.
@@ -23,7 +27,34 @@ let currentView: EditorView | null = null;
  * @param snippetsManager 
  * @returns ViewPluginExtension. Create a plugin for a class whose constructor takes a single editor view as argument.
  */
-export function CodeMirrorExtension(snippetsManager: SnippetsManager): Extension {
+export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTracker : INotebookTracker): Extension {
+  notebookTracker.currentChanged.connect(() => {
+    console.log("Inside notebooktracker within CodeMirrorExtension!!!")
+
+    notebookPanel = notebookTracker.currentWidget;
+    if (!notebookPanel) {
+      console.log("no notebook opened yet...")
+      return
+    }
+
+    const notebook = notebookPanel.content;
+    notebookId = notebookPanel.context.path;
+    let cell = notebook.activeCell;
+    if (cell){
+      cellId = cell.model.id
+    }
+    
+
+    notebook.activeCellChanged.connect(() => {
+      cellId = notebook.activeCell?.model.id
+      console.log("Active cell changed: ", cellId);
+    })
+
+    console.log("notebookId:", notebookId);
+    console.log("cellIndex:", cellId);
+  }) 
+
+
   // Register the global event listener only once
   if (!saveSnippetListenerRegistered) {
     saveSnippetListenerRegistered = true;
@@ -99,8 +130,13 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager): Extension
       //Have to do an automatic refresh to reapply the decorations
       setTimeout(() => {
         snippetsManager.update(currentView!);
-        snippetsManager.create(currentView!, startLine, endLine, templateID, droppedText);
-        snippetsManager.assignDecorations(currentView!);
+        cellId = notebookPanel?.content.activeCell?.model.id ?? cellId;
+        if (cellId == null || notebookId === null){
+          return;
+        }
+        snippetsManager.create(currentView!, startLine, endLine, templateID, droppedText, notebookId, cellId);
+
+        currentView!.dispatch({ effects: [] });
       }, 10);
 
     });
@@ -132,42 +168,7 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager): Extension
         // Initialize decorations
         this.decorations = snippetsManager.assignDecorations(view);
         
-        /**
-         * Event listener for paste events
-         * 
-         * Handles when a template is pasted into the editor from the clipboard.
-         * Parses the clipboard data and creates a new snippet instance if it contains
-         * a valid template.
-         */
-        view.dom.addEventListener("paste", event => {
-          event.preventDefault();
-  
-          const clipboardContent = event.clipboardData?.getData('application/json');
-          const droppedText = event.clipboardData?.getData('text/plain');
-          console.log("dropped text app/json", clipboardContent);
-          console.log("dropped text text/plain", droppedText);
-  
-          if (!clipboardContent) return;
-          if(!droppedText) return;
-  
-          const parsedText = JSON.parse(clipboardContent);
-          if(!(parsedText.marker === "aspen-template")) return; 
-          
-          const selection = view.state.selection.main;
-          const dropPos = selection.from;
-          const startLine = view.state.doc.lineAt(dropPos).number;
-          const endLine = startLine + droppedText.split('\n').length - 1;
-          console.log("Start line", startLine);
-          console.log("End line,", endLine);
-  
-          const templateId = parsedText.templateID;
-          console.log("The template id associated with the instance", templateId);
-          snippetsManager.create(view, startLine, endLine, templateId, droppedText);
-  
-          setTimeout(() => {
-            this.decorations = snippetsManager.assignDecorations(view);
-          }, 10); // A small delay to ensure updates are applied after the text is pasted
-        });
+        
   
         /**
          * Event listener for drop events
@@ -190,29 +191,30 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager): Extension
           const parsedText = JSON.parse(dragContent);
   
           if(!(parsedText.marker === "aspen-template")) return; 
-  
+
           const selection = view.state.selection.main;
           const dropPos = selection.from;
           const startLine = view.state.doc.lineAt(dropPos).number;
-          //console.log("Start line", startLine);
           const endLine = startLine + droppedText.split('\n').length - 1;
-          //console.log("End line,", endLine);
           const templateID = parsedText.templateID;
-  
-          snippetsManager.create(view, startLine + 1, endLine - 1, templateID, droppedText);
-
+          
+      
           setTimeout(() => {
-            snippetsManager.update(view);
-            this.decorations = snippetsManager.assignDecorations(view);
+            snippetsManager.update(currentView!);
+            cellId = notebookPanel?.content.activeCell?.model.id ?? cellId;
+            if (cellId == null || notebookId === null){
+              console.log("failing to create snippet, invalid notebookId and / or cell index")
+              console.log("Notebook ID, should be null :", notebookId)
+              console.log("cell index, should be null : ", cellId)
+              return;
+            }
+            snippetsManager.create(currentView!, startLine + 1, endLine - 1, templateID, droppedText, notebookId, cellId);
+    
+            currentView!.dispatch({ effects: [] });
+          }, 10);
 
-            // move cursor to end of inserted text, so that there is no selection
-            const cursorPos = dropPos + droppedText.length;
-            view.dispatch({
-              selection: { anchor: cursorPos },
-              scrollIntoView: true
-            });
-          }, 10); // A small delay to ensure updates are applied after the text is dropped
         });
+
       }
       
       /**
