@@ -13,6 +13,7 @@ import {TemplatesManager} from "./TemplatesManager";
 import {ContentsManager} from "@jupyterlab/services";
 import {LibraryWidget} from "./LibraryWidget";
 import {SnippetsManager} from "./snippetManager";
+import { TextboxesManager } from './TextboxesManager';
 import {Synchronization} from "./Synchronization";
 import {CodeMirrorExtension} from "./CodeMirrorPlugin";
 import {IEditorExtensionRegistry} from "@jupyterlab/codemirror"; // Interface for registering CodeMirror Extensions
@@ -35,6 +36,7 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
   const templatesManager = new TemplatesManager(contentsManager);
   const snippetsManager = new SnippetsManager(contentsManager, templatesManager);
   const libraryWidget = new LibraryWidget(templatesManager, snippetsManager);
+  const textboxesManager = new TextboxesManager(templatesManager, snippetsManager, libraryWidget);
   const synchronization = new Synchronization(templatesManager, snippetsManager, libraryWidget);
   libraryWidget.id = "jupyterlab-librarywidget-sidebarRight";
   libraryWidget.title.iconClass = "jp-SideBar-tabIcon"; 
@@ -226,8 +228,8 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
   extensions.addExtension({
     name: "@aspen/codemirror_plugin",
     factory: () => ({
-      extension: CodeMirrorExtension(snippetsManager, notebookTracker),
-      instance: () => CodeMirrorExtension(snippetsManager, notebookTracker),
+      extension: CodeMirrorExtension(snippetsManager, textboxesManager, notebookTracker),
+      instance: () => CodeMirrorExtension(snippetsManager, textboxesManager, notebookTracker),
       reconfigure: () => null
     })
   });
