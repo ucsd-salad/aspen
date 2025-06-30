@@ -146,16 +146,14 @@ export class SnippetsManager {
           let { start_line, end_line } = snippet;
           if (snippet.cell_id !== cellID) continue; 
           //  Text inserted above 
-          //  Text inserted above 
           if (fromA < oldDoc.line(start_line).from) {
             start_line += insertedLines - removedLines;
             end_line += insertedLines - removedLines;
           }
-          //if at start then increase start line by one?
           else if (fromA >= oldDoc.line(start_line).from && toA <= oldDoc.line(end_line).to) {
                 const atStart = (fromA === oldDoc.line(start_line).from);
                 const AtEnd = (toA === oldDoc.line(end_line).to);
-
+            //must be at the very start or very end and have clicked the keybind in order to exit snippet
                 if(AtEnd && getTriggeredByCtrlEnter()){
                   setTriggeredByCtrlEnter(false);
                   continue;
