@@ -53,7 +53,6 @@ export class TemplatesManager {
       color: this.RandomColor()  // Default color
     }
     this.templates.push(template);
-    console.log("template pushed");
     this.activeTemplateHighlightIds.add(template.id);
     console.log("Active template highlight IDs:", this.activeTemplateHighlightIds);
 

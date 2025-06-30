@@ -16,7 +16,7 @@ import {SnippetsManager} from "./snippetManager";
 import {Synchronization} from "./Synchronization";
 import {CodeMirrorExtension} from "./CodeMirrorPlugin";
 import {IEditorExtensionRegistry} from "@jupyterlab/codemirror"; // Interface for registering CodeMirror Extensions
-import { INotebookTracker } from "@jupyterlab/notebook";
+import {INotebookTracker} from "@jupyterlab/notebook";
 
 /**
  * Activation function for our extension. Function is called
