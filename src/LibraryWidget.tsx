@@ -108,31 +108,30 @@ function Library({
   return (
     <div className="library-container">
       <h3 className="library-title">Your Templates</h3>
-
       {templates.length > 0 ? (
         templates.map((template) => (
-          <div className="template-item" key={template.id}>
-            {/** Section corresponding to when the template is not opened */}
-            <div className="template-header">
-              <button className="template-toggle" onClick={() => toggleTemplate(template.id)}>
-                {expandedTemplates[template.id] ? <caretDownIcon.react tag="span" height="16px" width="16px"/>: <caretRightIcon.react tag="span" height="16px" width="16px"/>}
-              </button>
-              
-              {renamingId === template.id ? (
-                <input
-                className="rename-input"
-                type="text"
-                value={newName}
-                onChange={handleRenameChange}
-                onBlur={() => handleRenameConfirm(template.id)} // when user clicks outside, confirms rename
-                onKeyDown={(e) => e.key === "Enter" && handleRenameConfirm(template.id)} // when user presses enter, confirms rename
-                autoFocus // user can type in field without clicking first
-                />
-              ): (
-              <span className="template-name" onClick={() => handleRenameStart(template)}>
-                {template.name}
-              </span>
-              )}
+            <div className="template-item" key={template.id}>
+              {/** Section corresponding to when the template is not opened */}
+              <div className="template-header">
+                <button className='template-toggle' onClick={() => toggleTemplate(template.id)}>
+                  {expandedTemplates[template.id] ? <caretDownIcon.react tag="span" height="16px" width="16px" /> : <caretRightIcon.react tag="span" height="16px" width="16px" />}
+                </button>
+                
+                {renamingId === template.id ? (
+                  <input
+                  className="rename-input"
+                  type="text"
+                  value={newName}
+                  onChange={handleRenameChange}
+                  onBlur={() => handleRenameConfirm(template.id)} // when user clicks outside, confirms rename
+                  onKeyDown={(e) => e.key === "Enter" && handleRenameConfirm(template.id)} // when user presses enter, confirms rename
+                  autoFocus // user can type in field without clicking first
+                  />
+                ) : (
+                <span className="template-name" onClick={() => handleRenameStart(template)}>
+                  {template.name}
+                </span>
+                )}
 
               <div className="template-buttons">
                 <button 
