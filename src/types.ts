@@ -55,3 +55,20 @@ export interface Textbox{
   templateId: string;
   snippetId?: string;
 }
+
+/**
+* @type content : string - Content in textbox
+* @type line : number - Line number in cell
+* @type from : number - Starting position of textbox
+* @type to : number - Ending position of textbox
+* @type template_id: string - Reference to associated templateID
+* @type template_id: string - Reference to associated snippetID (if part of a snippet)
+*/
+export interface Textbox{
+  content: string;
+  line: number;
+  from: number;
+  to: number;
+  templateId: string;
+  snippetId?: string;
+}

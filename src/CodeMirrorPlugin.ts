@@ -248,19 +248,14 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
         }
         
         update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
+          // TODO: get position of where update occurs?
           
           // Detect when a snippet is updated
           for(const snippet of editedSnippets){
-            textboxesManager.updateTextbox(snippet.id, update, this.view);
-
             if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line){
+              console.log("cursor found in snippet & update detected, diffs function would be called here")
               console.log("the update was", inserted.toString());
-              if(currentView){
-                textboxesManager.diffCheck(snippet, cursorLine, currentView);
-              }
-              else{
-                console.warn("Editor view not found");
-              }
+              textboxesManager.diffCheck(snippet);
             }
           }
         });

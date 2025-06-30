@@ -7,7 +7,7 @@
 import { RangeSetBuilder, StateEffect, Range, StateField } from '@codemirror/state';
 import { ContentsManager } from "@jupyterlab/services";
 import { TemplatesManager } from './TemplatesManager';
-import { Snippet } from "./types";
+import { Snippet, /* Textbox */ } from "./types";
 import {
   Decoration,
   DecorationSet,
