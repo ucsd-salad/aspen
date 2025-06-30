@@ -9,14 +9,11 @@ import {
   ViewUpdate,
 } from '@codemirror/view';
 import { SnippetsManager } from './snippetManager';
-import { INotebookTracker, NotebookPanel } from "@jupyterlab/notebook"
+import { INotebookTracker } from "@jupyterlab/notebook"
 
 
 let saveSnippetListenerRegistered = false;
 let currentView: EditorView | null = null;
-let notebookPanel : NotebookPanel;
-let notebookId : string 
-let cellId : string;
 
 /**
  * 
@@ -28,25 +25,6 @@ let cellId : string;
  * @returns ViewPluginExtension. Create a plugin for a class whose constructor takes a single editor view as argument.
  */
 export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTracker : INotebookTracker): Extension {
-  // signal object tracking the current opened notebook
-  notebookTracker.currentChanged.connect(() => {
-    if (!notebookTracker.currentWidget){
-      console.warn("Could not capture the current notebook widget");
-      return;
-    }
-
-    notebookPanel = notebookTracker.currentWidget;
-    const notebook = notebookPanel.content;
-    notebookId = notebookPanel.context.path;
-
-    // signal object tracking the ID of the current cell
-    notebook.activeCellChanged.connect(() => {
-      if (!notebook.activeCell?.model?.id){
-        return;
-      }
-      cellId = notebook.activeCell?.model?.id;
-    })
-  }) 
 
 
   // Register the global event listener only once
@@ -124,11 +102,18 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
       //Have to do an automatic refresh to reapply the decorations
       setTimeout(() => {
         snippetsManager.update(currentView!);
-        cellId = notebookPanel?.content.activeCell?.model.id ?? cellId;
-        if (cellId == null || notebookId === null){
-          throw new Error("Failed to capture the cell ID of the currently active cell.")
+        if (!notebookTracker?.currentWidget?.context?.path){
+          console.error("Failed to capture the cell ID of the currently active cell.")
+          return;
         }
-        snippetsManager.create(currentView!, startLine, endLine, templateID, droppedText, notebookId, cellId);
+        if (!notebookTracker?.currentWidget?.content.activeCell?.model.id){
+          console.error("Failed to capture the cell ID of the currently active cell.")
+          return;
+        }
+
+        const cellId : string = notebookTracker.currentWidget.content.activeCell.model.id;
+        const notebookId : string = notebookTracker.currentWidget.context.path
+        snippetsManager.create(currentView!, startLine + 1, endLine - 1, templateID, droppedText, notebookId, cellId);
 
         currentView!.dispatch({ effects: [] });
       }, 0);
@@ -193,10 +178,17 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
       
           setTimeout(() => {
             snippetsManager.update(currentView!);
-            cellId = notebookPanel?.content.activeCell?.model.id ?? cellId;
-            if (cellId == null || notebookId === null){
-              throw new Error("Failed to capture the cell ID of the currently active cell.")
+            if (!notebookTracker?.currentWidget?.context?.path){
+              console.error("Failed to capture the cell ID of the currently active cell.")
+              return;
             }
+            if (!notebookTracker?.currentWidget?.content.activeCell?.model.id){
+              console.error("Failed to capture the cell ID of the currently active cell.")
+              return;
+            }
+
+            const cellId : string = notebookTracker.currentWidget.content.activeCell.model.id;
+            const notebookId : string = notebookTracker.currentWidget.context.path
             snippetsManager.create(currentView!, startLine + 1, endLine - 1, templateID, droppedText, notebookId, cellId);
     
             currentView!.dispatch({ effects: [] });
