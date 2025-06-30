@@ -13,7 +13,7 @@ import {
   EditorView,
   ViewUpdate
 } from '@codemirror/view';
-import { getTriggeredByCtrlEnter, setTriggeredByCtrlEnter } from './exitSnippet';
+import { getTriggeredByCtrlEnter, setTriggeredByCtrlEnter } from './customkeyBinds';
 
 
 /**

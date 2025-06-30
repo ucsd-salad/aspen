@@ -11,7 +11,7 @@ import {
 } from '@codemirror/view';
 import { SnippetsManager } from './snippetManager';
 import { defaultKeymap} from '@codemirror/commands';
-import { customKeymap } from './exitSnippet';
+import { customKeymap } from './customkeyBinds';
 
 // Create a global flag to track if the event listener has been registered
 let saveSnippetListenerRegistered = false;
