@@ -12,12 +12,12 @@ import { SnippetsManager } from './snippetManager';
 import { INotebookTracker, NotebookPanel } from "@jupyterlab/notebook"
 
 
-// Create a global flag to track if the event listener has been registered
 let saveSnippetListenerRegistered = false;
 let currentView: EditorView | null = null;
-let notebookPanel : NotebookPanel | null;
+let notebookPanel : NotebookPanel;
 let notebookId : string 
-let cellId : string | undefined;
+let cellId : string;
+
 /**
  * 
  * This serves as the main entry point for integrating CodeMirror into the ASPEN extension.
@@ -28,30 +28,24 @@ let cellId : string | undefined;
  * @returns ViewPluginExtension. Create a plugin for a class whose constructor takes a single editor view as argument.
  */
 export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTracker : INotebookTracker): Extension {
+  // signal object tracking the current opened notebook
   notebookTracker.currentChanged.connect(() => {
-    console.log("Inside notebooktracker within CodeMirrorExtension!!!")
+    if (!notebookTracker.currentWidget){
+      console.warn("Could not capture the current notebook widget");
+      return;
+    }
 
     notebookPanel = notebookTracker.currentWidget;
-    if (!notebookPanel) {
-      console.log("no notebook opened yet...")
-      return
-    }
-
     const notebook = notebookPanel.content;
     notebookId = notebookPanel.context.path;
-    let cell = notebook.activeCell;
-    if (cell){
-      cellId = cell.model.id
-    }
-    
 
+    // signal object tracking the ID of the current cell
     notebook.activeCellChanged.connect(() => {
-      cellId = notebook.activeCell?.model.id
-      console.log("Active cell changed: ", cellId);
+      if (!notebook.activeCell?.model?.id){
+        return;
+      }
+      cellId = notebook.activeCell?.model?.id;
     })
-
-    console.log("notebookId:", notebookId);
-    console.log("cellIndex:", cellId);
   }) 
 
 
@@ -120,24 +114,24 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
   
       const droppedText = currentView.state.sliceDoc(selection.from, selection.to).trim();
       
+      // case of not creating an empty snippet
       if (!droppedText) {
         console.warn("Skipping empty snippet");
-        return; // Do not create an empty snippet
+        return;
       }
-     
-      console.log("Decorations should be addedddd");
+
       //Issue here because of design its not being applied 
       //Have to do an automatic refresh to reapply the decorations
       setTimeout(() => {
         snippetsManager.update(currentView!);
         cellId = notebookPanel?.content.activeCell?.model.id ?? cellId;
         if (cellId == null || notebookId === null){
-          return;
+          throw new Error("Failed to capture the cell ID of the currently active cell.")
         }
         snippetsManager.create(currentView!, startLine, endLine, templateID, droppedText, notebookId, cellId);
 
         currentView!.dispatch({ effects: [] });
-      }, 10);
+      }, 0);
 
     });
   }
@@ -182,8 +176,6 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
          
           const dragContent = event.dataTransfer?.getData('application/json');
           const droppedText = event.dataTransfer?.getData('text/plain');
-          console.log("dropped text app/json", dragContent);
-          console.log("dropped text text/plain", droppedText);
   
           if (!dragContent) return;
           if (!droppedText) return;
@@ -203,15 +195,12 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
             snippetsManager.update(currentView!);
             cellId = notebookPanel?.content.activeCell?.model.id ?? cellId;
             if (cellId == null || notebookId === null){
-              console.log("failing to create snippet, invalid notebookId and / or cell index")
-              console.log("Notebook ID, should be null :", notebookId)
-              console.log("cell index, should be null : ", cellId)
-              return;
+              throw new Error("Failed to capture the cell ID of the currently active cell.")
             }
             snippetsManager.create(currentView!, startLine + 1, endLine - 1, templateID, droppedText, notebookId, cellId);
     
             currentView!.dispatch({ effects: [] });
-          }, 10);
+          }, 0);
 
         });
 
