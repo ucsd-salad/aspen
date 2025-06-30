@@ -9,7 +9,8 @@ import {
   ViewUpdate,
 } from '@codemirror/view';
 import { SnippetsManager } from './snippetManager';
-
+import { TextboxesManager } from './TextboxesManager';
+import { Snippet } from './types';
 // Create a global flag to track if the event listener has been registered
 let saveSnippetListenerRegistered = false;
 let currentView: EditorView | null = null;
@@ -23,7 +24,7 @@ let currentView: EditorView | null = null;
  * @param snippetsManager 
  * @returns ViewPluginExtension. Create a plugin for a class whose constructor takes a single editor view as argument.
  */
-export function CodeMirrorExtension(snippetsManager: SnippetsManager): Extension {
+export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesManager: TextboxesManager): Extension {
   // Register the global event listener only once
   if (!saveSnippetListenerRegistered) {
     saveSnippetListenerRegistered = true;
@@ -237,15 +238,31 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager): Extension
       update(update: ViewUpdate) {
         // Update the stored view instance
         this.view = update.view;
-        
         // Update the current view reference
         currentView = update.view;
-        
+        const cursorPos = update.state.selection.main.head;
+        const cursorLine = update.state.doc.lineAt(cursorPos).number;
+        const editorViewId = snippetsManager.cellMap.get(currentView);
+        const editedSnippets : Snippet[] = snippetsManager.snippetTracker.filter(s => s.cell_id === editorViewId);
+
         if (update.docChanged || update.transactions.length > 0) {
+          // update snippets
           snippetsManager.update(update.view, update);
           this.decorations = snippetsManager.assignDecorations(update.view);
-          
         }
+        
+        update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
+          // TODO: get position of where update occurs?
+          
+          // Detect when a snippet is updated
+          for(const snippet of editedSnippets){
+            if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line){
+              console.log("cursor found in snippet & update detected, diffs function would be called here")
+              console.log("the update was", inserted.toString());
+              textboxesManager.diffCheck(snippet);
+            }
+          }
+        });
       }
     },
     {

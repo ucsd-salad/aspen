@@ -11,7 +11,7 @@
 import { RangeSetBuilder } from '@codemirror/state';
 import { ContentsManager } from "@jupyterlab/services";
 import { TemplatesManager } from './TemplatesManager';
-import { Snippet } from "./types";
+import { Snippet, /* Textbox */ } from "./types";
 import {
   Decoration,
   DecorationSet,
@@ -36,7 +36,7 @@ export class SnippetsManager {
   /**
    * Initializes a new instance of the SnippetsManager
    */
-  constructor( contentsManager : ContentsManager, templates : TemplatesManager ){
+  constructor( contentsManager : ContentsManager, templates : TemplatesManager){
     this.snippetTracker = [];
     this.cellMap = new Map();
     this.cellCounter = 0;
@@ -50,7 +50,6 @@ export class SnippetsManager {
     this.deleteSnippetsByTemplate(templateID);
   });
   }
-
 
   /**
    * Assigns a unique cell ID to an editor view
@@ -128,8 +127,6 @@ export class SnippetsManager {
    * Known issues:
    * - Relies on template start and end positions which may not be accurate
    * - Requires cell ID to update the correct line numbers when multiple cells exist
-   * 
-   * TODO: Update the content of the snippets as well, not just their positions
    */
   update(view: EditorView, update?: ViewUpdate) {
       if (!update) return;
@@ -139,12 +136,11 @@ export class SnippetsManager {
       const oldDoc = update.startState.doc; // Previous document state
       const newDoc = update.state.doc;      // Updated document state
       const newTotalLines = newDoc.lines; //total of line after changes
-      
 
       //from A and to A are the new things that were added, so we checking it with old doc to see what was inserted and what was not
       update.changes.iterChanges((fromA, toA, fromB, toB, insertedText) => {
         const insertedLines = insertedText.toString().split("\n").length - 1; //how many new line inerted
-        const removedLines = oldDoc.lineAt(toA).number - oldDoc.lineAt(fromA).number; //how many liines removed
+        const removedLines = oldDoc.lineAt(toA).number - oldDoc.lineAt(fromA).number; //how many lines removed
     
         for (const snippet of this.snippetTracker) {
           let { start_line, end_line } = snippet;
