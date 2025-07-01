@@ -1,8 +1,8 @@
 /* eslint-disable @typescript-eslint/quotes */
 /* eslint-disable prettier/prettier */
-import {ReactWidget} from '@jupyterlab/ui-components';
-import * as React from 'react';
-import {useState} from 'react';
+import {ReactWidget} from "@jupyterlab/ui-components";
+import * as React from "react";
+import {useState} from "react";
 import "../style/index.css";
 import "../style/base.css";
 import {copyIcon, editIcon, deleteIcon, caretDownIcon, caretRightIcon} from "@jupyterlab/ui-components";
