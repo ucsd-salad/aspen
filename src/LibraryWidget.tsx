@@ -29,42 +29,12 @@ function Library({templates, snippets, deleteTemplate, renameTemplate, editTempl
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newContent, setNewContent] = useState<string>("");
 
-  // sort by last used sort option (or created-desc if none)
-  const initialSortOption = localStorage.getItem("sortOption") || "created-desc";
-  const [sortOption, setSortOption] = useState(initialSortOption);
-  const [sortedTemplates, setSortedTemplates] = useState<Template[]>(templates);
-
   const toggleTemplate = (id: string) => {
     setExpandedTemplates((prev) => ({
       ...prev,
       [id]: !prev[id], // Toggle specific template's expanded state
     }));
   };
-
-  const handleSortChange = (option: string) => {
-    setSortOption(option);
-    let sorted = [...templates]; // prevents original array from being modified during sorting
-
-    switch (option) {
-      case "created-desc":
-        sorted = sorted.sort((a, b) => new Date(b.dateCreated).getTime() - new Date(a.dateCreated).getTime());
-        break;
-        case "created-asc":
-          sorted = sorted.sort((a, b) => new Date(a.dateCreated).getTime() - new Date(b.dateCreated).getTime());
-          break;
-        case "updated-desc":
-          sorted = sorted.sort((a, b) => new Date(b.dateUpdated).getTime() - new Date(a.dateUpdated).getTime());
-          break;
-        case "updated-asc":
-          sorted = sorted.sort((a, b) => new Date(a.dateUpdated).getTime() - new Date(b.dateUpdated).getTime());
-          break;
-        default:
-          break;
-    }
-    
-    setSortedTemplates(sorted);
-    localStorage.setItem("sortOption", option);
-  }
   
   const handleDragStart = (event: React.DragEvent<HTMLDivElement>, template: Template) => {
     //added a line before and after the content in order to be able to get out of template, issue still there tho if we delete it it wont work
@@ -121,17 +91,9 @@ function Library({templates, snippets, deleteTemplate, renameTemplate, editTempl
   return (
     <div className="library-container">
       <h3 className="library-title">Your Templates</h3>
-      <div className="library-sort">
-        <select value={sortOption} onChange={(e) => handleSortChange(e.target.value)}>
-          <option value="created-desc">Most Recently Created</option>
-          <option value="created-asc">Least Recently Created</option>
-          <option value="updated-desc">Most Recently Updated</option>
-          <option value="updated-asc">Least Recently Updated</option>
-        </select>
-      </div>
 
-      {sortedTemplates.length > 0 ? (
-        sortedTemplates.map((template) => (
+      {templates.length > 0 ? (
+        templates.map((template) => (
           <div className="template-item" key={template.id}>
             {/** Section corresponding to when the template is not opened */}
             <div className="template-header">
