@@ -26,7 +26,7 @@ import {IEditorExtensionRegistry} from "@jupyterlab/codemirror"; // Interface fo
  * @param extensions extensions - The registry for CodeMirror editor extensions
  */
 function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensions: IEditorExtensionRegistry) {
-  console.log("activated");
+  console.log("sort");
   const {commands} = app;
 
   const contentsManager = new ContentsManager();
@@ -96,7 +96,7 @@ function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensions: I
         }
       }
     },
-  }); 
+  });
 
   commands.addCommand("templates:push", {
     label: "Push Changes To Template",

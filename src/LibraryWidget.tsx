@@ -5,10 +5,10 @@ import * as React from 'react';
 import {useState} from 'react';
 import "../style/index.css";
 import "../style/base.css";
-import {copyIcon, editIcon, deleteIcon, caretDownIcon, caretRightIcon} from '@jupyterlab/ui-components';
+import {copyIcon, editIcon, deleteIcon, caretDownIcon, caretRightIcon} from "@jupyterlab/ui-components";
 import {Template, Snippet} from "./types";
-import {TemplatesManager} from './TemplatesManager';
-import {SnippetsManager} from './snippetManager';
+import {TemplatesManager} from "./TemplatesManager";
+import {SnippetsManager} from "./snippetManager";
 
 /**
  * React Library Component.
@@ -63,6 +63,7 @@ function Library({templates, snippets, deleteTemplate, renameTemplate, editTempl
     }
     
     setSortedTemplates(sorted);
+    localStorage.setItem("sortOption", option);
   }
 
   React.useEffect(() => {
@@ -87,11 +88,6 @@ function Library({templates, snippets, deleteTemplate, renameTemplate, editTempl
       return changed ? updated : prev;
     });
   }, [templates]);
-
-  // When the sort option is updated, save to local storage
-  React.useEffect(() => {
-    localStorage.setItem("sortOption", sortOption);
-  }, [sortOption]);
   
   const handleDragStart = (event: React.DragEvent<HTMLDivElement>, template: Template) => {
     //added a line before and after the content in order to be able to get out of template, issue still there tho if we delete it it wont work
