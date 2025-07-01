@@ -131,7 +131,7 @@ function Library({templates, snippets, deleteTemplate, renameTemplate, editTempl
       </div>
 
       {sortedTemplates.length > 0 ? (
-        sortedTemplates.map((template ) => (
+        sortedTemplates.map((template) => (
           <div className="template-item" key={template.id}>
             {/** Section corresponding to when the template is not opened */}
             <div className="template-header">
@@ -258,9 +258,9 @@ export class LibraryWidget extends ReactWidget {
 
   async createTemplate(codeSnippet: string): Promise<Template | undefined> {
     const template = await this.templateManager.create(codeSnippet);
-    if (template) { // wait for the template to finish creation before re-rendering
-      this.update();
-    }
+    console.log(template, "inside createtemplate");
+    console.log("templates: ", this.templateManager.templates);
+    this.update();
     return template;
   }
 
@@ -299,6 +299,6 @@ export class LibraryWidget extends ReactWidget {
       editTemplate={this.editTemplate}
       toggleTemplateColor={this.toggleTemplateColor}
       activeTemplateHighlightIds={this.templateManager.activeTemplateHighlightIds}
-      />;
+    />;
   }
 }

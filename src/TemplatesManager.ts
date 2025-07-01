@@ -53,6 +53,7 @@ export class TemplatesManager {
       color: this.RandomColor()  // Default color
     }
     this.templates.push(template);
+    console.log("template pushed");
     this.activeTemplateHighlightIds.add(template.id);
     console.log("Active template highlight IDs:", this.activeTemplateHighlightIds);
 
@@ -66,7 +67,7 @@ export class TemplatesManager {
       console.log(`Saved ${template.name} to file successfully.`);
       return template;
     }
-    catch(error) {
+    catch (error) {
       console.error("Error saving file", error);
     }
   }
