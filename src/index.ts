@@ -26,7 +26,7 @@ import {IEditorExtensionRegistry} from "@jupyterlab/codemirror"; // Interface fo
  * @param extensions extensions - The registry for CodeMirror editor extensions
  */
 function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensions: IEditorExtensionRegistry) {
-  console.log("sort");
+  console.log("activating");
   const {commands} = app;
 
   const contentsManager = new ContentsManager();
