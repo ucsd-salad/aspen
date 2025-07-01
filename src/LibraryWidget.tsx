@@ -105,6 +105,54 @@ function Library({
     setEditingId(null); // exit editing mode
   }
 
+  const parseTemplate = (content: string) => {
+    console.log("content passed into parseTemplate: ", content);
+    const parts = content.split(/({{.*?}})/g);
+    console.log("parts ", parts);
+    return parts.map(part => {
+      if(part.startsWith('{{') && part.endsWith('}}')){
+        return{
+          type: 'textbox',
+          value: part.slice(2, -2).trim()
+        };
+      }
+      else{
+        return{
+          type: 'text',
+          value: part
+        }
+      }
+    });
+  }
+
+  const renderTextboxes = (content: string ) => {
+    const parsed = parseTemplate(content);
+    return parsed.map((t, i) => {
+      if(t.type === 'text'){
+        return <span key={`text-${i}`}>{t.value}</span>
+      }
+      else{
+        return (
+          <input
+            key={`input-${i}`}
+            defaultValue={t.value}
+            readOnly
+            style={{
+               backgroundColor: '#e0f7df',
+              border: '1px solid #97a97c',
+              borderRadius: '4px',
+              padding: '1px 4px',
+              fontSize: 'inherit',
+              fontFamily: 'inherit',
+              width: `${Math.max(t.value.length, 1)}ch`,
+              margin: '0 2px',
+            }}
+          />
+        );
+      }
+    });
+  }
+
   return (
     <div className="library-container">
       <h3 className="library-title">Your Templates</h3>
@@ -203,7 +251,7 @@ function Library({
                     draggable 
                     onDragStart={(event) => handleDragStart(event, template)}
                   >
-                    {template.content}
+                    {renderTextboxes(template.content)}
                   </p>
                 )}
               </div>
