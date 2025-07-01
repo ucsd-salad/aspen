@@ -244,6 +244,7 @@ assignDecorations(view: EditorView): DecorationSet {
     const cellID = this.cellMap.get(view);
     if (!cellID) return Decoration.none;
     const builder = new RangeSetBuilder<Decoration>();
+    // const decorations = [];
     
     const snippetsInCell = this.snippetTracker
     .filter(s => s.cell_id === cellID)

@@ -74,7 +74,7 @@ export class TextboxWidget extends WidgetType{
 
 export class TextboxesManager {
     private templatesManager : TemplatesManager
-    // private snippetsManager : SnippetsManager
+    private snippetsManager : SnippetsManager
     // private libraryWidget : LibraryWidget
 
     constructor (templates: TemplatesManager, snippets: SnippetsManager, library: LibraryWidget){
