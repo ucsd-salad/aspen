@@ -66,7 +66,8 @@ function Library({templates, snippets, deleteTemplate, renameTemplate, editTempl
     localStorage.setItem("sortOption", option);
   }
 
-  React.useEffect(() => {
+  // collapses any template that has been deleted
+  /*React.useEffect(() => {
     console.log("USE EFFECT 1");
     setRenamingId(null);
     setEditingId(null);
@@ -87,7 +88,7 @@ function Library({templates, snippets, deleteTemplate, renameTemplate, editTempl
       // Only return a new object if something changed
       return changed ? updated : prev;
     });
-  }, [templates]);
+  }, [templates]);*/
   
   const handleDragStart = (event: React.DragEvent<HTMLDivElement>, template: Template) => {
     //added a line before and after the content in order to be able to get out of template, issue still there tho if we delete it it wont work
@@ -279,9 +280,11 @@ export class LibraryWidget extends ReactWidget {
     this.loadTemplates();
   }
 
-  async createTemplate(codeSnippet: string): Promise<Template | undefined> { // TemplatesManager.create returns undefined if template not successfully created
+  async createTemplate(codeSnippet: string): Promise<Template | undefined> {
     const template = await this.templateManager.create(codeSnippet);
-    this.update();
+    if (template) { // wait for the template to finish creation before re-rendering
+      this.update();
+    }
     return template;
   }
 
