@@ -198,6 +198,7 @@ export class SnippetsManager {
     if (!cellID) return Decoration.none;
 
     const builder = new RangeSetBuilder<Decoration>();
+    // const decorations = [];
     
     console.log("snippetTracker: CHECKKK", this.snippetTracker);
     console.log("cellID: ", this.templatesManager.activeTemplateHighlightIds);
