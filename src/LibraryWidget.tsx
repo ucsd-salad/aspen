@@ -233,7 +233,6 @@ export class LibraryWidget extends ReactWidget {
     this.addClass("jp-LibraryWidget");
     this.templateManager = templatesManager;
     this.snippetsManager = snippetsManager;
-    this.loadTemplates();
   }
 
   async createTemplate(codeSnippet: string): Promise<Template | undefined> {

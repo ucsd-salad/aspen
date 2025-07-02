@@ -25,7 +25,7 @@ import {IEditorExtensionRegistry} from "@jupyterlab/codemirror"; // Interface fo
  * @param restorer restorer - The layout restorer service for preserving widget state
  * @param extensions extensions - The registry for CodeMirror editor extensions
  */
-function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensions: IEditorExtensionRegistry) {
+async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensions: IEditorExtensionRegistry) {
   console.log("activating");
   const {commands} = app;
 
@@ -174,6 +174,7 @@ function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensions: I
     rank: 1
   });
 
+  await libraryWidget.loadTemplates(); // load the templates before adding the LibraryWidget
   /** Registers Library Widget to the right sidebar. */
   app.shell.add(libraryWidget, "right", {rank: 300});
 
