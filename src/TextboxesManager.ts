@@ -1,8 +1,7 @@
 import { diffChars } from 'diff';
 import { TemplatesManager } from './TemplatesManager';
 import { SnippetsManager } from './snippetManager';
-import { LibraryWidget } from './LibraryWidget';
-import { Snippet, /* Textbox ,*/ Template } from './types';
+import { Snippet, Textbox, Template } from './types';
 import { EditorView, /* Decoration, DecorationSet, */ WidgetType } from '@codemirror/view'
 
 export class TextboxWidget extends WidgetType{
@@ -47,28 +46,66 @@ export class TextboxWidget extends WidgetType{
 }
 
 export class TextboxesManager {
+    public textboxesTracker : Textbox[];
+    // public textboxesMap : Map<number, number>;
     private templatesManager : TemplatesManager
-    private snippetsManager : SnippetsManager
-    // private libraryWidget : LibraryWidget
+    // private snippetsManager : SnippetsManager
 
-    constructor (templates: TemplatesManager, snippets: SnippetsManager, library: LibraryWidget){
+    constructor (templates: TemplatesManager, snippets: SnippetsManager){
+        this.textboxesTracker = [];
+        // this.textboxesMap = new Map<number, number>();
         this.templatesManager = templates;
-        this.snippetsManager = snippets;
-        // this.libraryWidget = library;
+        // this.snippetsManager = snippets;
     }
 
-    templateTextboxDispatcher(template: Template, position: number,){
+    get(id: number): Textbox | undefined {
+        return this.textboxesTracker.find(t => t.id === id);
+    }
+
+    generateTextboxId = (): number => {
+        const id = Date.now();
+        return id;
+    }
+
+    templateTextboxDispatcher(template: Template, line: number, position: number,){
         const newContent = template.content.slice(0, position) + "{{}}" + template.content.slice(position);
+        const textbox : Textbox = {
+            id: this.generateTextboxId(), 
+            content: "",
+            line: line,
+            from: position,
+            to: position,
+            templateId: template.id
+        }
+        this.textboxesTracker.push(textbox);
+        // this.textboxesMap.set(textbox.from, textbox.id);
         this.templatesManager.edit(template.id, newContent);
         console.log("updated template content", newContent);
-        // this.templatesManager.upd()
+    }
+    /*
+    TODO:
+        1. Called when template textbox is updated (for now)
+        2. update textboxesTracker with new textboxes
+        3. dispatch textbox decorations through snippetsManager
+    */
+    snippetTextboxDispatcher(templateId: string, textboxId: string): void{
+        const snippets = this.templatesManager.templates.filter(t => t.id === templateId);
+        for(const snippet of snippets){
+            const textbox : Textbox = {
+            id: this.generateTextboxId(),
+            content: "", // get this from the textbox tracker
+            line: 1,
+            from: 1,
+            to: 1,
+            templateId: templateId
+            }
+            this.textboxesTracker.push(textbox);
+            snippet;
+        }
+       // this.snippetsManager.applyTextboxes(templateId, )
     }
 
-    snippetTextboxDispatcher(position: number, view: EditorView): void{
-        this.snippetsManager.assignDecorations(view);
-    }
-
-    diffCheck(snippet: Snippet, view: EditorView): void{
+    diffCheck(snippet: Snippet, line: number, view: EditorView): void{
         console.log("diffCheck function called")
         const template = this.templatesManager.get(snippet.template_id);
         let templateContent =  template?.content;
@@ -87,7 +124,7 @@ export class TextboxesManager {
                 // TODO: handle insertion case
                 console.log(`${diff.value} added at position ${p}`);
                 if(template){
-                    this.templateTextboxDispatcher(template, p);
+                    this.templateTextboxDispatcher(template, line, p);
                 }
                 break;
             }
