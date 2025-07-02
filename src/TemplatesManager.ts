@@ -91,7 +91,7 @@ export class TemplatesManager {
       document.dispatchEvent(new CustomEvent('TemplateDeleted', {
         detail: { templateID: templateId}
       }));
-    }).catch((error: unknown ) => {
+    }).catch((error: unknown) => {
       console.error(`Failed to delete template ${template.name} ${templateId}`, error);
     });
   }
