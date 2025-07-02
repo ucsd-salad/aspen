@@ -16,6 +16,7 @@ import {SnippetsManager} from "./snippetManager";
 import {Synchronization} from "./Synchronization";
 import {CodeMirrorExtension} from "./CodeMirrorPlugin";
 import {IEditorExtensionRegistry} from "@jupyterlab/codemirror"; // Interface for registering CodeMirror Extensions
+import {INotebookTracker} from "@jupyterlab/notebook";
 
 /**
  * Activation function for our extension. Function is called
@@ -25,7 +26,7 @@ import {IEditorExtensionRegistry} from "@jupyterlab/codemirror"; // Interface fo
  * @param restorer restorer - The layout restorer service for preserving widget state
  * @param extensions extensions - The registry for CodeMirror editor extensions
  */
-async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensions: IEditorExtensionRegistry) {
+async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensions: IEditorExtensionRegistry, notebookTracker: INotebookTracker) {
   console.log("activating");
   const {commands} = app;
 
@@ -186,8 +187,8 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
   extensions.addExtension({
     name: "@aspen/codemirror_plugin",
     factory: () => ({
-      extension: CodeMirrorExtension(snippetsManager),
-      instance: () => CodeMirrorExtension(snippetsManager),
+      extension: CodeMirrorExtension(snippetsManager, notebookTracker),
+      instance: () => CodeMirrorExtension(snippetsManager, notebookTracker),
       reconfigure: () => null
     })
   });
@@ -202,7 +203,7 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
 const aspen: JupyterFrontEndPlugin<void> = {
   id: "aspen-extension",
   autoStart: true,
-  requires: [ILayoutRestorer, IEditorExtensionRegistry],
+  requires: [ILayoutRestorer, IEditorExtensionRegistry, INotebookTracker],
   activate: activate
 };
 
