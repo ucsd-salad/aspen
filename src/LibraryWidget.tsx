@@ -265,14 +265,14 @@ export class LibraryWidget extends ReactWidget {
     this.update();
   }
 
-  loadTemplates() {
-    this.templateManager.loadTemplates();
+  async loadTemplates() {
+    await this.templateManager.loadTemplates();
     this.update();
   }
 
   render() {
     console.log("RENDERING LIBRARY WIDGET", this.templateManager.templates);
-    return <Library 
+    return <Library
       templates={this.templateManager.templates}
       snippets={this.snippetsManager.snippetTracker}
       deleteTemplate={this.deleteTemplate}
