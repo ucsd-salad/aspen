@@ -57,6 +57,7 @@ export interface Textbox{
 }
 
 /**
+* @type id: number - position of textbox????
 * @type content : string - Content in textbox
 * @type line : number - Line number in cell
 * @type from : number - Starting position of textbox
@@ -65,6 +66,7 @@ export interface Textbox{
 * @type template_id: string - Reference to associated snippetID (if part of a snippet)
 */
 export interface Textbox{
+  id: number;
   content: string;
   line: number;
   from: number;

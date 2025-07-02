@@ -73,11 +73,14 @@ export class TextboxWidget extends WidgetType{
 }
 
 export class TextboxesManager {
+    public textboxesTracker : Textbox[];
+    // public textboxesMap : Map<number, number>;
     private templatesManager : TemplatesManager
-    private snippetsManager : SnippetsManager
-    // private libraryWidget : LibraryWidget
+    // private snippetsManager : SnippetsManager
 
-    constructor (templates: TemplatesManager, snippets: SnippetsManager, library: LibraryWidget){
+    constructor (templates: TemplatesManager, snippets: SnippetsManager){
+        this.textboxesTracker = [];
+        // this.textboxesMap = new Map<number, number>();
         this.templatesManager = templates;
         this.snippetsManager = snippets;
 
