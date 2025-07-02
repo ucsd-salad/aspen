@@ -5,10 +5,18 @@ import * as React from "react";
 import {useState} from "react";
 import "../style/index.css";
 import "../style/base.css";
-import {copyIcon, editIcon, deleteIcon, caretDownIcon, caretRightIcon} from "@jupyterlab/ui-components";
-import {Template, Snippet} from "./types";
-import {TemplatesManager} from "./TemplatesManager";
-import {SnippetsManager} from "./snippetManager";
+import { copyIcon, editIcon, deleteIcon, caretDownIcon, caretRightIcon } from '@jupyterlab/ui-components';
+import { Template, Snippet, /* Textbox */ } from "./types";
+import { TemplatesManager } from './TemplatesManager';
+import { SnippetsManager } from './snippetManager';
+import { TextboxesManager } from './TextboxesManager';
+
+/**
+ * TODO: possibly move updates into the REACT component itself....
+ * pass in templatesManager / snippetsManager into component...
+ * useEffect for state updates
+ * edge case : handle array updates outside of component, implement Signaling possibly
+ */
 
 /**
  * React Library Component.
@@ -274,13 +282,15 @@ function Library({
 export class LibraryWidget extends ReactWidget {
   templateManager: TemplatesManager;
   snippetsManager: SnippetsManager;
+  textboxesManager : TextboxesManager;
   lastCreatedTemplateId?: string;
 
-  constructor(templatesManager: TemplatesManager, snippetsManager: SnippetsManager) {
+  constructor(templatesManager: TemplatesManager, snippetsManager: SnippetsManager, textboxesManager: TextboxesManager) {
     super();
     this.addClass("jp-LibraryWidget");
     this.templateManager = templatesManager;
     this.snippetsManager = snippetsManager;
+    this.textboxesManager = textboxesManager;
   }
 
   async createTemplate(codeSnippet: string): Promise<Template | undefined> {
@@ -304,7 +314,31 @@ export class LibraryWidget extends ReactWidget {
 
   editTemplate = (id: string, newContent: string) => {
     this.templateManager.edit(id, newContent);
+
+    const matches = [... newContent.matchAll(/{{\s*(.*?)\s*}}/g)];
+    const filteredTextboxes = this.textboxesManager.textboxesTracker.filter(t => t.templateId === id && !t.snippetId);
+    if(filteredTextboxes.length != matches.length){
+      console.warn("The number of textboxes in the template doesn't match the tracker")
+    }
+
+    filteredTextboxes.sort((a, b) => a.from - b.from);
+    matches.sort((a, b) => a.index! - b.index!);
+
+    for(let i = 0; i < matches.length; i++){
+      const match = matches[i];
+      const content = match[1];
+      const start = match.index!;
+      const end = start + content.length;
+      const textbox = filteredTextboxes[i];
+
+      if(textbox){
+        textbox.from = start;
+        textbox.to = end;
+        textbox.content = content;
+      }
+    }
     this.update();
+    console.log("updated textbox tracke r", this.textboxesManager.textboxesTracker);
   }
 
   toggleTemplateColor = (id: string) => {
