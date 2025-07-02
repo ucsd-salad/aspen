@@ -191,8 +191,16 @@ export class TemplatesManager {
        detail: { templateId: id }
       }));
     }
- 
 
+    getContent = (id: string): string | null => {
+      const template = this.get(id);
+      if(!template){
+        return null;
+      }
+      
+      const clean = template.content.replace(/{{\s*(.*?)\s*}}/g, '$1');
+      return clean;
+    }
 
      /**
        * Loads all templates from the filesystem into memory

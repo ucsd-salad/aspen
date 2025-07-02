@@ -186,7 +186,6 @@ export class SnippetsManager {
 
 * This method creates border decorations around snippets to visually distinguish them
 * in the editor. It applies borders to the start and end lines of each snippet.
-* It also applies a button to the 
 * 
 * Potential enhancements:
 * - Use different border colors based on the template type
@@ -198,7 +197,7 @@ export class SnippetsManager {
     if (!cellID) return Decoration.none;
 
     const builder = new RangeSetBuilder<Decoration>();
-    // const decorations = [];
+    const decorations = [];
     
     console.log("snippetTracker: CHECKKK", this.snippetTracker);
     console.log("cellID: ", this.templatesManager.activeTemplateHighlightIds);
@@ -224,7 +223,11 @@ export class SnippetsManager {
       const borderColor = template ? template.color : undefined;
 
       // Apply borders to snippet start & end, currently using pink (#FFC0CB)
-      builder.add(startLine.from, startLine.from, Decoration.line({
+      decorations.push(
+        {
+          from: startLine.from,
+          to: startLine.from,
+          deco: Decoration.line({
           attributes: { 
             style: `border-top: 2px solid ${borderColor}; border-left: 2px solid ${borderColor}; border-right: 2px solid ${borderColor};`,
             class: 
@@ -233,21 +236,30 @@ export class SnippetsManager {
             'data-start-line': snippet.start_line.toString(),
             'data-end-line': snippet.end_line.toString(),
             'data-associated-template': snippet.template_id.toString()
-          },
+          }
         })
-      );
+      }
+    );
     
-      builder.add(endLine.from, endLine.from, Decoration.line({
-          attributes: { 
+        decorations.push({
+          from: endLine.from,
+          to: endLine.from,
+          deco: Decoration.line({
+            attributes: { 
             style: `border-bottom: 2px solid ${borderColor}; border-left: 2px solid ${borderColor}; border-right: 2px solid ${borderColor};`,
             class: 
             'snippet-end-line',
             'data-snippet-id': snippet.cell_id.toString() // Store snippet ID as data attribute
           },
-        })
-      );
+        })    
+      });
     }
-    
+
+    decorations.sort((a, b) => a.from - b.from);
+    for(const {from, to, deco} of decorations){
+      builder.add(from, to, deco);
+    }
+
     return builder.finish();
   }
 
@@ -307,4 +319,8 @@ export class SnippetsManager {
       console.log(`Updated snippet ${templateId} with the new template content!`)
     }
   }
+
+  applyTextboxes = (templateId: string, snippets: Snippet[]) => {
+    
+  } 
 }
