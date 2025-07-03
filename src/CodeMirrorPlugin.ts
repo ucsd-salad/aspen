@@ -155,6 +155,8 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
         });
 
         document.addEventListener('dragover',event =>{
+          event.preventDefault();
+
           const pos = view.posAtCoords({x:event.clientX , y: event.clientY});
 
           if(pos !== null){
@@ -162,12 +164,8 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
 
             for(const snippet of snippetsManager.snippetTracker){
               if(lineNumber >= snippet.start_line && lineNumber <= snippet.end_line){
-                event.preventDefault();
                 event.dataTransfer!.dropEffect = "none"; 
                 return;
-              }
-              else{
-                console.log('not inside');
               }
             }
           }
