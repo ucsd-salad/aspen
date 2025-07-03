@@ -52,7 +52,7 @@ function Library({
       toggleTemplate(lastCreatedTemplateId);
     }
   }, [lastCreatedTemplateId]);
-  
+
   const handleDragStart = (event: React.DragEvent<HTMLDivElement>, template: Template) => {
     //added a line before and after the content in order to be able to get out of template, issue still there tho if we delete it it wont work
     event.dataTransfer.setData("text/plain", "\n" + template.content + "\n");

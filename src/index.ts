@@ -26,6 +26,7 @@ import {INotebookTracker} from "@jupyterlab/notebook";
  * @param restorer restorer - The layout restorer service for preserving widget state
  * @param extensions extensions - The registry for CodeMirror editor extensions
  */
+
 async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensions: IEditorExtensionRegistry, notebookTracker: INotebookTracker) {
   console.log("activating");
   const {commands} = app;
