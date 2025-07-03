@@ -267,7 +267,7 @@ export class LibraryWidget extends ReactWidget {
     }
   }
 
-  deleteTemplate = (id: string, name: string) => {
+  deleteTemplate = (id: string) => {
     this.templateManager.delete(id);
     this.update();
   }

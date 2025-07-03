@@ -104,9 +104,6 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
     //this is where the cursor issupposed to be at
   })
 
-
-
-
   /**
    * Adding command that allows their highlighted code to be saved as a template.
    */
@@ -264,13 +261,19 @@ commands.addCommand('templates:unsync', {
 
   /** Adding the templates:create command to their respective context menus */
   app.contextMenu.addItem({
-    command: "templates:create",
-    selector: ".jp-Notebook",
+    command: 'templates:create',
+    selector: '.jp-FileEditor',
     rank : 1
   });
   app.contextMenu.addItem({
-    command: 'templates:push',
+    command: 'templates:create',
     selector: '.jp-Notebook',
+    rank: 1
+  });
+
+  app.contextMenu.addItem({
+    command: 'templates:push',
+    selector: '.jp-FileEditor',
     rank : 1
   });
 
