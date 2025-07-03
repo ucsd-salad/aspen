@@ -194,11 +194,10 @@ commands.addCommand("templates:create", {
       const tempDiv = document.createElement('div');
       tempDiv.appendChild(fragment);
 
-      const startCheck = tempDiv.querySelector(".snippet-start-line");
-      const endCheck = tempDiv.querySelector(".snippet-end-line");
-      
-      
-      if (startCheck && endCheck) {
+      const startCheck = tempDiv.querySelector('.snippet-start-line');
+      const endCheck = tempDiv.querySelector('.snippet-end-line');      
+      console.log(startCheck, endCheck);
+      if (startCheck && endCheck ) {
         /**
          * Grab the needed data and pass it into the synch function
          */
@@ -261,8 +260,7 @@ commands.addCommand('templates:unsync', {
     }
   });
 
-
-  //a function for the dom things i think because both of them will use it
+//a function for the dom things i think because both of them will use it
 
  
     /**Purpose of this is making sure that it is a text element and finding the closest .cm-line because thats where the 
