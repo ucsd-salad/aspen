@@ -256,7 +256,6 @@ commands.addCommand('templates:unsync', {
       snippetsManager.unsync(snippetId);
     }
   });
-
 //a function for the dom things i think because both of them will use it
 
  
@@ -288,12 +287,18 @@ commands.addCommand('templates:unsync', {
     selector: '.jp-Notebook',
     rank : 1
   });
-
   app.contextMenu.addItem({
     command: 'templates:unsync',
     selector: '.jp-Notebook',
     rank: 1
   });
+  app.contextMenu.addItem({
+    command: 'templates:unsync',
+    selector: '.jp-Notebook',
+    rank: 1
+  });  
+
+
 
   /** Registers Library Widget to the right sidebar. */
   app.shell.add(libraryWidget, "right", {rank: 300});
