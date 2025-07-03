@@ -207,7 +207,6 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
       update(update: ViewUpdate) {
         // Update the stored view instance
         this.view = update.view;
-        
         // Update the current view reference
         currentView = update.view;
 

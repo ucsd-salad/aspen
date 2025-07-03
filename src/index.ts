@@ -7,17 +7,16 @@
 import {
   ILayoutRestorer, // Restore widgets layout and state on refresh
   JupyterFrontEnd, // Main JupyterLab application interface
-  JupyterFrontEndPlugin, // Interface for JupyterLab plugins
-} from '@jupyterlab/application'
-import { TemplatesManager } from './TemplatesManager';
-import { ContentsManager } from "@jupyterlab/services";
-import { LibraryWidget } from './LibraryWidget';
-import { SnippetsManager } from './snippetManager';
-import { Synchronization } from './Synchronization'
-import { CodeMirrorExtension } from './CodeMirrorPlugin';
-import { IEditorExtensionRegistry } from '@jupyterlab/codemirror'; // Interface for registering CodeMirror Extensions
-import { INotebookTracker } from "@jupyterlab/notebook"
-
+  JupyterFrontEndPlugin // Interface for JupyterLab plugins
+} from "@jupyterlab/application"
+import {TemplatesManager} from "./TemplatesManager";
+import {ContentsManager} from "@jupyterlab/services";
+import {LibraryWidget} from "./LibraryWidget";
+import {SnippetsManager} from "./snippetManager";
+import {Synchronization} from "./Synchronization";
+import {CodeMirrorExtension} from "./CodeMirrorPlugin";
+import {IEditorExtensionRegistry} from "@jupyterlab/codemirror"; // Interface for registering CodeMirror Extensions
+import {INotebookTracker} from "@jupyterlab/notebook";
 
 /**
  * Activation function for our extension. Function is called
@@ -27,9 +26,9 @@ import { INotebookTracker } from "@jupyterlab/notebook"
  * @param restorer restorer - The layout restorer service for preserving widget state
  * @param extensions extensions - The registry for CodeMirror editor extensions
  */
-function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions: IEditorExtensionRegistry, notebookTracker : INotebookTracker) {
-  console.log("perhaps perhaps");
-  const { commands } = app;
+function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensions: IEditorExtensionRegistry, notebookTracker: INotebookTracker) {
+  console.log("activating");
+  const {commands} = app;
 
   const contentsManager = new ContentsManager();
   const templatesManager = new TemplatesManager(contentsManager);
@@ -37,10 +36,9 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
   const libraryWidget = new LibraryWidget(templatesManager, snippetsManager);
   const synchronization = new Synchronization(templatesManager, snippetsManager, libraryWidget);
   libraryWidget.id = "jupyterlab-librarywidget-sidebarRight";
-  libraryWidget.title.iconClass = 'jp-SideBar-tabIcon'; 
+  libraryWidget.title.iconClass = "jp-SideBar-tabIcon"; 
   libraryWidget.title.caption = "Library display of templates";
   
-
   /**
    * Event Listener for when a template is copied from the library.
    * Before getting saved to the clipboard, we want to attach a marker as well as its ID onto it in JSON format.
@@ -52,42 +50,12 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
    *     - clearData([format]): Removes data of the specified format or all formats
    */
 
-/**
-  document.addEventListener("click", async (event) => {
-    const target  = event.target as HTMLElement;
-    if (target.classList.contains("template-copy")) {
-      console.log("Copy button clicked, checking clipboard data");
-
-      try {
-        const clipboardText = await navigator.clipboard.readText();
-        console.log("Clipboard content:", clipboardText);
-  
-        const clipboardData = JSON.parse(clipboardText);
-  
-        if(clipboardData.marker === "aspen-template") {
-          console.log("Template was copied:", clipboardData.id);
-        }
-        else{
-          console.warn("Clipboard does not contain a valid template.");
-        }
-      }
-      catch(err){
-        console.error("Error reading clipboard:", err);
-      }
-    }
-  });
-*/
-
   /**
- * Event Listener for when a template is dragged from the library.
- * 
- * Before getting saved to dataTransfer, we want to attach a marker as well as its ID onto it in JSON format.
- * 
- */
-
-//so use dragover instead to detect if inside the postion i can haev it in the code mirror plugin and if its inside a snippet or not detect it?
-
-
+   * Event Listener for when a template is dragged from the library.
+   * 
+   * Before getting saved to dataTransfer, we want to attach a marker as well as its ID onto it in JSON format.
+   * 
+   */
   document.addEventListener("dragstart", (event) => {
     const dragInfo = event.target as HTMLElement;
 
@@ -95,8 +63,8 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
 
       const templateData = {
         marker: "aspen-template",
-        templateID : dragInfo.getAttribute("data-template-id"),
-        content : dragInfo.innerText
+        templateID: dragInfo.getAttribute("data-template-id"),
+        content: dragInfo.innerText
       }
       event.dataTransfer?.setData("application/json", JSON.stringify(templateData));
     }
@@ -112,8 +80,8 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
   /**
    * Adding command that allows their highlighted code to be saved as a template.
    */
-  commands.addCommand('templates:create', {
-    label: 'Save Code Snippet',
+  commands.addCommand("templates:create", {
+    label: "Save Code Snippet",
     execute: async () => {
       const snippet = window.getSelection();
       //const content = window.getSelection();
@@ -138,7 +106,7 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
         const template = await libraryWidget.createTemplate(snippet.toString() || '');
         
         if (template) {
-          document.dispatchEvent(new CustomEvent('Save Code Snippet', {
+          document.dispatchEvent(new CustomEvent("Save Code Snippet", {
             detail: {
               snippetText: snippet,
               templateID: template.id
@@ -152,10 +120,9 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
 
       }
     },
-  }); 
+  });
 
-  
-  commands.addCommand('templates:push', {
+  commands.addCommand("templates:push", {
     label: "Push Changes To Template",
     execute: () => {
       const content = window.getSelection();
@@ -215,46 +182,43 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
 
   /** Adding the templates:create command to their respective context menus */
   app.contextMenu.addItem({
-    command: 'templates:create',
-    selector: '.jp-FileEditor',
+    command: "templates:create",
+    selector: ".jp-FileEditor",
     rank : 1
   });
   app.contextMenu.addItem({
-    command: 'templates:create',
-    selector: '.jp-Notebook',
+    command: "templates:create",
+    selector: ".jp-Notebook",
     rank: 1
   });
 
   app.contextMenu.addItem({
-    command: 'templates:push',
-    selector: '.jp-FileEditor',
+    command: "templates:push",
+    selector: ".jp-FileEditor",
     rank : 1
   });
   app.contextMenu.addItem({
-    command: 'templates:push',
-    selector: '.jp-Notebook',
+    command: "templates:push",
+    selector: ".jp-Notebook",
     rank: 1
   });
-
-
 
   /** Registers Library Widget to the right sidebar. */
-  app.shell.add(libraryWidget, 'right', { rank : 300});
+  app.shell.add(libraryWidget, "right", {rank: 300});
 
   /** Registers the library widget with the layout restorer to
    * preserve its state across page reloads and sessions. */
-  restorer.add(libraryWidget, 'custom-sidebar-widget');
+  restorer.add(libraryWidget, "custom-sidebar-widget");
 
   /** Registers the CodeMirror Extension for snippet instance visualization and management. */
   extensions.addExtension({
-    name: '@aspen/codemirror_plugin',
+    name: "@aspen/codemirror_plugin",
     factory: () => ({
       extension: CodeMirrorExtension(snippetsManager, notebookTracker),
       instance: () => CodeMirrorExtension(snippetsManager, notebookTracker),
       reconfigure: () => null
     })
   });
-
 }
 
 /**
@@ -264,9 +228,9 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
  * This object tells JupyterLab how to find and initialize the extension.
  */
 const aspen: JupyterFrontEndPlugin<void> = {
-  id : 'aspen-extension', 
+  id: "aspen-extension",
   autoStart: true,
-  requires : [ ILayoutRestorer, IEditorExtensionRegistry, INotebookTracker],
+  requires: [ILayoutRestorer, IEditorExtensionRegistry, INotebookTracker],
   activate: activate
 };
 
