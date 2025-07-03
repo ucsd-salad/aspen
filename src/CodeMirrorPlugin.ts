@@ -60,7 +60,7 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
 
           const cellId : string = notebookTracker.currentWidget.content.activeCell.model.id;
           const notebookId : string = notebookTracker.currentWidget.context.path
-          snippetsManager.create(currentView!, startLine + 1, endLine - 1, templateID, droppedText, notebookId, cellId);
+          snippetsManager.create(currentView!, startLine, endLine, templateID, droppedText, notebookId, cellId);
 
           snippetsManager.assignDecorations(currentView!);
           }, 10);
