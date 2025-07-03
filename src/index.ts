@@ -256,17 +256,7 @@ commands.addCommand('templates:unsync', {
       snippetsManager.unsync(snippetId);
     }
   });
-//a function for the dom things i think because both of them will use it
 
- 
-    /**Purpose of this is making sure that it is a text element and finding the closest .cm-line because thats where the 
-   * start and end line is at 
-
-  function getClosestLineElement(node: Node): HTMLElement | null {
-    const el = node instanceof HTMLElement ? node : node.parentElement;
-    return el?.closest('.cm-line') as HTMLElement | null;
-  }
-   */
 
   /** Adding the templates:create command to their respective context menus */
 
