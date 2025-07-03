@@ -270,16 +270,9 @@ commands.addCommand('templates:unsync', {
   });
 
   app.contextMenu.addItem({
-  command: "templates:create",
-    selector: ".jp-Notebook",
+    command: 'templates:create',
+    selector: '.jp-Notebook',
     rank: 1
-  });
-
-
-  app.contextMenu.addItem({
-    command: 'templates:push',
-    selector: '.jp-FileEditor',
-    rank : 1
   });
 
   app.contextMenu.addItem({
