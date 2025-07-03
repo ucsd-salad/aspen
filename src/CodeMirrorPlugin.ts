@@ -94,15 +94,8 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
           snippetsManager.assignDecorations(currentView!, cellId);
         }, 10);
 
-        const cursorPos = selection.to;
-        currentView.dispatch({
-          selection: { anchor: cursorPos },
-          scrollIntoView: true
-        });
-      },
-      false
-    );
-      }
+     });
+    }
 
   const viewPlugin = ViewPlugin.fromClass(
     class {
