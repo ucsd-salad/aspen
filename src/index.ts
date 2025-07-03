@@ -93,6 +93,9 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
 
   })
 
+
+
+
   /**
    * Adding command that allows their highlighted code to be saved as a template.
    */
