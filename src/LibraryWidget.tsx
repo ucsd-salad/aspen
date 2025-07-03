@@ -363,14 +363,9 @@ export class LibraryWidget extends ReactWidget {
     }
   }
 
-  // Adding async/await to this function causes a delay in the instance being deleted from the UI.
-  deleteTemplate = (id: string) : void => {
-    try {
-      this.templateManager.delete(id);
-      this.update();
-    } catch (error: unknown) {
-      console.error("Failed to delete templates - LibWidget call", error);
-    }
+  deleteTemplate = (id: string, name: string) => {
+    this.templateManager.delete(id);
+    this.update();
   }
   
 
