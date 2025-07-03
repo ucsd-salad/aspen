@@ -42,6 +42,7 @@ export class TemplatesManager {
    * 2. Adds the template to the in-memory array
    * 3. Persists the template as a JSON file in the /snippets directory
    */
+
   async create(codeSnippet: string) {
     const template: Template = {
       id: `${Date.now()}`,  // Use timestamp as unique ID
