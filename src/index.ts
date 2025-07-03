@@ -7,16 +7,17 @@
 import {
   ILayoutRestorer, // Restore widgets layout and state on refresh
   JupyterFrontEnd, // Main JupyterLab application interface
-  JupyterFrontEndPlugin // Interface for JupyterLab plugins
-} from "@jupyterlab/application"
-import {TemplatesManager} from "./TemplatesManager";
-import {ContentsManager} from "@jupyterlab/services";
-import {LibraryWidget} from "./LibraryWidget";
-import {SnippetsManager} from "./snippetManager";
-import {Synchronization} from "./Synchronization";
-import {CodeMirrorExtension} from "./CodeMirrorPlugin";
-import {IEditorExtensionRegistry} from "@jupyterlab/codemirror"; // Interface for registering CodeMirror Extensions
-import {INotebookTracker} from "@jupyterlab/notebook";
+  JupyterFrontEndPlugin, // Interface for JupyterLab plugins
+} from '@jupyterlab/application'
+import { TemplatesManager } from './TemplatesManager';
+import { ContentsManager } from "@jupyterlab/services";
+import { LibraryWidget } from './LibraryWidget';
+import { SnippetsManager } from './snippetManager';
+import { Synchronization } from './Synchronization'
+import { CodeMirrorExtension } from './CodeMirrorPlugin';
+import { IEditorExtensionRegistry } from '@jupyterlab/codemirror'; // Interface for registering CodeMirror Extensions
+import { INotebookTracker } from "@jupyterlab/notebook"
+
 
 /**
  * Activation function for our extension. Function is called

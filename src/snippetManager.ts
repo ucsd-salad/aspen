@@ -24,10 +24,10 @@ import { getTriggeredByCtrlEnter, setTriggeredByCtrlEnter } from './customkeyBin
  * It maintains the connection between snippet/template instances in the editor and their templates.
  */
 export class SnippetsManager {
-  public cellCounter; /** Counter for generating unique cell IDs */
   public snippetTracker: Snippet[]; /** Array to keep track of all active snippets */
+
   public cellMap: Map<EditorView, string>; /** Map to associate editor views with their unique cell IDs */
-  //private contentsManager : ContentsManager;
+  //public cellMap: Map<string , string>;
   private templatesManager : TemplatesManager;
   /**
    * Initializes a new instance of the SnippetsManager
@@ -35,7 +35,6 @@ export class SnippetsManager {
   constructor( contentsManager : ContentsManager, templates : TemplatesManager ){
     this.snippetTracker = [];
     this.cellMap = new Map();
-    this.cellCounter = 0;
     this.templatesManager = templates;
 
     /**Purpose: If the template is deleted it will call deleteSnippets */
@@ -57,11 +56,24 @@ export class SnippetsManager {
    * If the view already has an ID, returns the existing ID.
    * Otherwise, increments the counter and assigns a new ID.
    */
-  assignCellID(view : EditorView, cell_id : string) {
+  assignCellID(view :EditorView, cell_id : string) {
     if(!this.cellMap.has(view)) {
       this.cellMap.set(view, cell_id);
     }
     return this.cellMap.get(view);
+  }
+
+  /** */
+  updateCellID(view:EditorView , update?: ViewUpdate){
+    //i call cellIndex here? in order to get the update 
+    //if tthe id of the snippet is in that cell then update the cell id of it?
+    //when i do split or merge check which cell im in ?
+    //if i get it then for every snippet check for the id and if its in there then update the cell id
+    //issue right now is the view it changes even tho its the same id the view/key is different therefore
+    //it wont grab it 
+    for(const snippet of this.snippetTracker){
+      console.log(snippet.cell_id);
+    }
   }
 
   /**
@@ -87,7 +99,6 @@ export class SnippetsManager {
       end_line: endLine,
       template_id: templateID
     }
-    console.log("Snippet object being created: ", snippet);
     this.snippetTracker.push(snippet);
   }
 
@@ -111,7 +122,6 @@ export class SnippetsManager {
     console.log(`Snippets remaining after delete:`, this.snippetTracker);
   }
 
-  //UNLESS I MAKE UPDATE TAKE IN ANOTHER VARABLE BEING EXIT SNIPPET AND IF ITS TRUE THEN DONT EXPAND AND SAME WITH THE OTHER THING???
   /**
    * Updates all snippet line positions after editor changes
    * 
@@ -176,13 +186,6 @@ export class SnippetsManager {
           const endPos = newDoc.line(end_line).to;
           const updatedSnippet = newDoc.sliceString(startPos, endPos);
           snippet.content = updatedSnippet;
-
-          console.log("Updated Snippet content", {
-            snippet_id : snippet.template_id,
-            start_line,
-            end_line,
-            contentLength : updatedSnippet.length
-          })
         }
       });
     }
@@ -204,6 +207,10 @@ export class SnippetsManager {
  */
   assignDecorations(view: EditorView): DecorationSet {
     const cellID = this.cellMap.get(view);
+    console.log(cellID);
+    console.log(this.cellMap);
+    console.log(view);
+    
     if (!cellID) return Decoration.none;
     const builder = new RangeSetBuilder<Decoration>();
     
