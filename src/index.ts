@@ -7,17 +7,16 @@
 import {
   ILayoutRestorer, // Restore widgets layout and state on refresh
   JupyterFrontEnd, // Main JupyterLab application interface
-  JupyterFrontEndPlugin, // Interface for JupyterLab plugins
-} from '@jupyterlab/application'
-import { TemplatesManager } from './TemplatesManager';
-import { ContentsManager } from "@jupyterlab/services";
-import { LibraryWidget } from './LibraryWidget';
-import { SnippetsManager } from './snippetManager';
-import { Synchronization } from './Synchronization'
-import { CodeMirrorExtension } from './CodeMirrorPlugin';
-import { IEditorExtensionRegistry } from '@jupyterlab/codemirror'; // Interface for registering CodeMirror Extensions
-import { INotebookTracker } from "@jupyterlab/notebook"
-
+  JupyterFrontEndPlugin // Interface for JupyterLab plugins
+} from "@jupyterlab/application"
+import {TemplatesManager} from "./TemplatesManager";
+import {ContentsManager} from "@jupyterlab/services";
+import {LibraryWidget} from "./LibraryWidget";
+import {SnippetsManager} from "./snippetManager";
+import {Synchronization} from "./Synchronization";
+import {CodeMirrorExtension} from "./CodeMirrorPlugin";
+import {IEditorExtensionRegistry} from "@jupyterlab/codemirror"; // Interface for registering CodeMirror Extensions
+import {INotebookTracker} from "@jupyterlab/notebook";
 
 /**
  * Activation function for our extension. Function is called
@@ -74,9 +73,6 @@ function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensions: I
     //function here tracking position and its called in update and return the thing/ maybe i just create a function 
     //this is where the cursor issupposed to be at
   })
-
-
-
 
   /**
    * Adding command that allows their highlighted code to be saved as a template.
