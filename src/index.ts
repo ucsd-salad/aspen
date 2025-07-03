@@ -219,8 +219,6 @@ commands.addCommand("templates:create", {
     }
   })
 
-
-
 commands.addCommand('templates:unsync', {
     label: 'Unsync',
     execute: () => {
