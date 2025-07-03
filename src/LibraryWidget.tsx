@@ -373,8 +373,6 @@ export class LibraryWidget extends ReactWidget {
     }
   }
   
-
-  
   renameTemplate = async (id: string, newName: string) : Promise<void> => {
     try{
       await this.templateManager.rename(id, newName);
