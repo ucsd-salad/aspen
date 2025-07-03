@@ -2,7 +2,7 @@ import { diffChars } from 'diff';
 import { TemplatesManager } from './TemplatesManager';
 import { SnippetsManager } from './snippetManager';
 import { Snippet, Textbox, Template } from './types';
-import { EditorView, /* Decoration, DecorationSet, */ WidgetType } from '@codemirror/view'
+import { EditorView, WidgetType }from '@codemirror/view'
 
 export class TextboxWidget extends WidgetType{
     name: string;
@@ -49,13 +49,13 @@ export class TextboxesManager {
     public textboxesTracker : Textbox[];
     // public textboxesMap : Map<number, number>;
     private templatesManager : TemplatesManager
-    // private snippetsManager : SnippetsManager
+    private snippetsManager : SnippetsManager
 
     constructor (templates: TemplatesManager, snippets: SnippetsManager){
         this.textboxesTracker = [];
         // this.textboxesMap = new Map<number, number>();
         this.templatesManager = templates;
-        // this.snippetsManager = snippets;
+        this.snippetsManager = snippets;
     }
 
     get(id: number): Textbox | undefined {
@@ -68,7 +68,12 @@ export class TextboxesManager {
     }
 
     templateTextboxDispatcher(template: Template, line: number, position: number,){
-        const newContent = template.content.slice(0, position) + "{{}}" + template.content.slice(position);
+        const templateContent = this.templatesManager.getContent(template.id);
+        let newContent = "";
+        if(templateContent){
+            newContent = templateContent.slice(0, position) + "{{}}" + template.content.slice(position);
+        }
+        
         const textbox : Textbox = {
             id: this.generateTextboxId(), 
             content: "",
@@ -86,29 +91,36 @@ export class TextboxesManager {
     TODO:
         1. Called when template textbox is updated (for now)
         2. update textboxesTracker with new textboxes
-        3. dispatch textbox decorations through snippetsManager
     */
-    snippetTextboxDispatcher(templateId: string, textboxId: string): void{
-        const snippets = this.templatesManager.templates.filter(t => t.id === templateId);
+    snippetTextboxDispatcher(templateId: string, textboxId: number): void{
+        const snippets = this.snippetsManager.snippetTracker.filter(s => s.template_id === templateId);
+        const t = this.get(textboxId);
+
+        if(t){
         for(const snippet of snippets){
             const textbox : Textbox = {
-            id: this.generateTextboxId(),
-            content: "", // get this from the textbox tracker
-            line: 1,
-            from: 1,
-            to: 1,
-            templateId: templateId
+                id: this.generateTextboxId(),
+                content: t.content, 
+                line: t.line,
+                from: t.from,
+                to: t.to,
+                templateId: templateId,
+                snippetId: snippet.id
             }
             this.textboxesTracker.push(textbox);
-            snippet;
         }
-       // this.snippetsManager.applyTextboxes(templateId, )
+
+        this.snippetsManager.applyTextboxes(templateId, snippets, t.line, [t.from, t.to], t.content)
+        }
     }
 
     diffCheck(snippet: Snippet, line: number, view: EditorView): void{
         console.log("diffCheck function called")
         const template = this.templatesManager.get(snippet.template_id);
-        let templateContent =  template?.content;
+        let templateContent;
+        if(template){
+            templateContent =  this.templatesManager.getContent(template.id);
+        }
         console.log("template content: ", templateContent);
         console.log("snippet content: ", snippet.content);
         if(!templateContent){
