@@ -218,6 +218,7 @@ function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensions: I
     selector: '.jp-Notebook',
     rank: 1
   });
+  
 
   /** Registers Library Widget to the right sidebar. */
   app.shell.add(libraryWidget, "right", {rank: 300});
