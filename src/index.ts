@@ -155,7 +155,6 @@ function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensions: I
   commands.addCommand('templates:unsync', {
     label: 'Unsync',
     execute: () => {
-      console.log("Starting to unsync snippet from template...");
       // find if the cursor is within a snippet
       const selection = window.getSelection();
 

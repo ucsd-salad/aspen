@@ -196,7 +196,6 @@ export class SnippetsManager {
     }
 
     this.snippetTracker = this.snippetTracker.filter(s => s.id !== snippetId);
-    console.log("Removed from the in memory array!")
   }
   
 
@@ -205,9 +204,6 @@ export class SnippetsManager {
     for (const snippet of this.snippetTracker) {
       if (this.cellMap.get(view) !== snippet.cell_id) continue;
       if (snippet.id === snippetId){
-        console.log("Reached the exclusion case!")
-        console.log(snippetId)
-        console.log(snippet.id)
         continue
       };
 
