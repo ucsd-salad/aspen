@@ -281,18 +281,19 @@ commands.addCommand('templates:unsync', {
     rank: 1
   });
 
-  app.contextMenu.addItem({
-    command: "templates:push",
-    selector: ".jp-Notebook",
-    rank: 1
-  });
-
 
   app.contextMenu.addItem({
     command: 'templates:push',
     selector: '.jp-FileEditor',
     rank : 1
   });
+
+  app.contextMenu.addItem({
+    command: 'templates:push',
+    selector: '.jp-Notebook',
+    rank : 1
+  });
+
   app.contextMenu.addItem({
     command: 'templates:unsync',
     selector: '.jp-Notebook',
