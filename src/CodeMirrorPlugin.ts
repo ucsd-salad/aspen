@@ -188,9 +188,10 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
           }, 10); 
         });
 
-        view.dom.addEventListener("dragover", e => {
-          const coords = { x: e.clientX, y: e.clientY };
-          const pos = view.posAtCoords(coords);
+        document.addEventListener('dragover',e =>{
+          e.preventDefault();
+
+          const pos = view.posAtCoords({x:e.clientX , y: e.clientY});
 
           if (pos === null) {return}; 
 
