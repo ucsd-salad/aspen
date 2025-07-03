@@ -261,14 +261,14 @@ commands.addCommand('templates:unsync', {
   /** Adding the templates:create command to their respective context menus */
 
   app.contextMenu.addItem({
-    command: 'templates:create',
-    selector: '.jp-FileEditor',
+    command: "templates:create",
+    selector: ".jp-FileEditor",
     rank : 1
   });
 
   app.contextMenu.addItem({
-    command: 'templates:create',
-    selector: '.jp-Notebook',
+    command: "templates:create",
+    selector: ".jp-Notebook",
     rank: 1
   });
 
@@ -282,8 +282,7 @@ commands.addCommand('templates:unsync', {
     selector: '.jp-Notebook',
     rank: 1
   });
-  
-  await libraryWidget.loadTemplates(); // load the templates before adding the LibraryWidget
+
   /** Registers Library Widget to the right sidebar. */
   app.shell.add(libraryWidget, "right", {rank: 300});
 
