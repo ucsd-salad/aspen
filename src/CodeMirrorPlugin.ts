@@ -1,6 +1,9 @@
+/* eslint-disable prefer-const */
 /* eslint-disable curly */
 /* eslint-disable @typescript-eslint/quotes */
 /* eslint-disable prettier/prettier */
+/* eslint-disable prefer-const */
+
 import { Extension } from '@codemirror/state';
 import {
   DecorationSet,
@@ -117,8 +120,8 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
           const startLine = view.state.doc.lineAt(dropPos).number;
           const endLine = startLine + droppedText.split('\n').length - 1;
           const templateID = parsedText.templateID;
-  
-          
+    
+          //prevent it from being added, and not look through every snippet
 
           setTimeout(() => {
             snippetsManager.update(view);
@@ -144,6 +147,27 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
           }, 10); // A small delay to ensure updates are applied after the text is dropped
         });
 
+        document.addEventListener('dragover',event =>{
+          const pos = view.posAtCoords({x:event.clientX , y: event.clientY});
+
+          if(pos !== null){
+            const lineNumber = view.state.doc.lineAt(pos).number;
+
+            for(const snippet of snippetsManager.snippetTracker){
+              if(lineNumber >= snippet.start_line && lineNumber <= snippet.end_line){
+                event.preventDefault();
+                event.dataTransfer!.dropEffect = "none"; 
+                return;
+              }
+              else{
+                console.log('not inside');
+              }
+            }
+          }
+
+        });
+
+
         /**
          * Handles the refresh decorations for when the template is deleted 
          * and when the toggle button is clicked.
@@ -159,7 +183,6 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
           };
         document.addEventListener('TemplateDeleted',handleEvent);
         document.addEventListener('Toggle Template Highlight',handleEvent);
-
       }
       
       /**
@@ -188,11 +211,12 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
         // Update the current view reference
         currentView = update.view;
 
-      if (update.docChanged || update.transactions.length > 0) {
+        if (update.docChanged || update.transactions.length > 0) {
           snippetsManager.update(update.view, update);
           this.decorations = snippetsManager.assignDecorations(update.view);
-        }
 
+        
+      }
       }
     },
     {

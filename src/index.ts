@@ -18,6 +18,7 @@ import { CodeMirrorExtension } from './CodeMirrorPlugin';
 import { IEditorExtensionRegistry } from '@jupyterlab/codemirror'; // Interface for registering CodeMirror Extensions
 import { INotebookTracker } from "@jupyterlab/notebook"
 
+
 /**
  * Activation function for our extension. Function is called
  * when the extension is activated by Jupyter Lab.
@@ -83,24 +84,29 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
  * Before getting saved to dataTransfer, we want to attach a marker as well as its ID onto it in JSON format.
  * 
  */
+
+//so use dragover instead to detect if inside the postion i can haev it in the code mirror plugin and if its inside a snippet or not detect it?
+
+
   document.addEventListener("dragstart", (event) => {
     const dragInfo = event.target as HTMLElement;
-    console.log("What is getting dragged, ", dragInfo);
 
     if (dragInfo.classList.contains("template-snippet")) {
-      console.log("Whats getting dragged is a template")
 
       const templateData = {
         marker: "aspen-template",
         templateID : dragInfo.getAttribute("data-template-id"),
         content : dragInfo.innerText
       }
-      console.log("Data that will be set onto the dataTransfer", templateData);
       event.dataTransfer?.setData("application/json", JSON.stringify(templateData));
     }
+
+    //I need to get this but update every time
+    //function here tracking position and its called in update and return the thing/ maybe i just create a function 
+    //this is where the cursor issupposed to be at
   })
 
-  
+
 
 
   /**
@@ -109,9 +115,27 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
   commands.addCommand('templates:create', {
     label: 'Save Code Snippet',
     execute: async () => {
-      const snippet : string = window.getSelection()?.toString() || '';
-      if (snippet){
-        const template = await libraryWidget.createTemplate(snippet);
+      const snippet = window.getSelection();
+      //const content = window.getSelection();
+        if (snippet?.rangeCount === 0 || !snippet) {
+        return;
+      }
+        const range = snippet.getRangeAt(0);
+        const fragment = range.cloneContents(); // DOM fragment of the selection, making a deep copy of DOM so we don't directly edit the base DOM
+
+      // Create a temporary wrapper to check for class names, acts as a temporary "mini-DOM" where we can make edits
+        const tempDiv = document.createElement('div');
+        tempDiv.appendChild(fragment);
+
+        const startCheck = tempDiv.querySelector('.snippet-start-line');
+        const endCheck = tempDiv.querySelector('.snippet-end-line'); 
+
+        const overlapsExisting = snippetsManager.snippetTracker.some(snippet => {
+          return startCheck || endCheck ;
+        });
+
+      if (snippet && !overlapsExisting){
+        const template = await libraryWidget.createTemplate(snippet.toString() || '');
         
         if (template) {
           document.dispatchEvent(new CustomEvent('Save Code Snippet', {
@@ -120,15 +144,17 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
               templateID: template.id
             }
           }));
-          console.log("Event Listener Dispatched!!!");
+
         }
         else {
           console.error("Template creation failed.")
         }
+
       }
     },
   }); 
 
+  
   commands.addCommand('templates:push', {
     label: "Push Changes To Template",
     execute: () => {
@@ -141,36 +167,26 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
        * Query the highlighted DOM and check if the instance is within it
        */
       const range = content.getRangeAt(0);
-      console.log("range ", range);
       // https://developer.mozilla.org/en-US/docs/Web/API/Range/cloneContents
       const fragment = range.cloneContents(); // DOM fragment of the selection, making a deep copy of DOM so we don't directly edit the base DOM
-      console.log("range cloned contented : ", fragment)
 
       // Create a temporary wrapper to check for class names, acts as a temporary "mini-DOM" where we can make edits
       const tempDiv = document.createElement('div');
-      console.log("tempDiv init ", tempDiv)
       tempDiv.appendChild(fragment);
-      console.log("tempDiv after appending : ", fragment)
 
       const startCheck = tempDiv.querySelector('.snippet-start-line');
-      const endCheck = tempDiv.querySelector('.snippet-end-line');
-      console.log(`Start and end check ${startCheck} AND ${endCheck}`)
-      
-      
+      const endCheck = tempDiv.querySelector('.snippet-end-line');      
+      console.log(startCheck, endCheck);
       if (startCheck && endCheck ) {
         /**
          * Grab the needed data and pass it into the synch function
          */
         const templateId = startCheck?.getAttribute("data-associated-template")
-        console.log("templateId var: ", templateId);
 
         // Get all lines inside the tempDiv / highlighted snippet
         const codeLines = Array.from(tempDiv.querySelectorAll('.cm-line'))
         .map(lineEl => (lineEl as HTMLElement).innerText.trimEnd());
         const innerText = codeLines.join('\n'); // Explicitly join lines with \n
-
-        console.log("templateId var: ", templateId);
-        console.log("Reconstructed inner text with newlines:\n", innerText);
 
         if (templateId) {
           // temporary fix, do something like LibraryWidget.synch. similar to create above
@@ -181,6 +197,21 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
       return;
     }
   })
+
+  //a function for the dom things i think because both of them will use it
+ /**function divCreator(){
+    const content = window.getSelection(); 
+    return content;
+  }*/
+ 
+    /**Purpose of this is making sure that it is a text element and finding the closest .cm-line because thats where the 
+   * start and end line is at 
+
+  function getClosestLineElement(node: Node): HTMLElement | null {
+    const el = node instanceof HTMLElement ? node : node.parentElement;
+    return el?.closest('.cm-line') as HTMLElement | null;
+  }
+   */
 
   /** Adding the templates:create command to their respective context menus */
   app.contextMenu.addItem({
