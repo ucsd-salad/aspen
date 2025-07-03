@@ -276,7 +276,7 @@ commands.addCommand('templates:unsync', {
   });
 
   app.contextMenu.addItem({
-    command: "templates:create",
+  command: "templates:create",
     selector: ".jp-Notebook",
     rank: 1
   });
@@ -286,11 +286,7 @@ commands.addCommand('templates:unsync', {
     selector: ".jp-Notebook",
     rank: 1
   });
-  app.contextMenu.addItem({
-    command: 'templates:push',
-    selector: '.jp-FileEditor',
-    rank : 1
-  });
+
 
   app.contextMenu.addItem({
     command: 'templates:push',
@@ -301,9 +297,7 @@ commands.addCommand('templates:unsync', {
     command: 'templates:unsync',
     selector: '.jp-Notebook',
     rank: 1
-  });  
-
-
+  });
 
   /** Registers Library Widget to the right sidebar. */
   app.shell.add(libraryWidget, "right", {rank: 300});
