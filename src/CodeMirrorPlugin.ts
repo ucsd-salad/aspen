@@ -218,9 +218,7 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
         if (update.docChanged || update.transactions.length > 0) {
           snippetsManager.update(update.view, update);
           this.decorations = snippetsManager.assignDecorations(update.view);
-
-        
-      }
+        }
       }
     },
     {
