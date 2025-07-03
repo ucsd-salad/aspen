@@ -34,7 +34,7 @@ function activate( app: JupyterFrontEnd , restorer: ILayoutRestorer, extensions:
   const contentsManager = new ContentsManager();
   const templatesManager = new TemplatesManager(contentsManager);
   const snippetsManager = new SnippetsManager(contentsManager, templatesManager);
-    const textboxesManager = new TextboxesManager(templatesManager, snippetsManager);
+  const textboxesManager = new TextboxesManager(templatesManager, snippetsManager);
   const libraryWidget = new LibraryWidget(templatesManager, snippetsManager, textboxesManager);
   const synchronization = new Synchronization(templatesManager, snippetsManager, libraryWidget);
   libraryWidget.id = "jupyterlab-librarywidget-sidebarRight";

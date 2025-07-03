@@ -8,7 +8,7 @@
 /* eslint-disable curly */
 /* eslint-disable @typescript-eslint/quotes */
 /* eslint-disable prettier/prettier */
-import { RangeSetBuilder } from '@codemirror/state';
+import { RangeSetBuilder, StateEffect } from '@codemirror/state';
 import { ContentsManager } from "@jupyterlab/services";
 import { TemplatesManager } from './TemplatesManager';
 import { Snippet, /* Textbox */ } from "./types";
@@ -18,6 +18,7 @@ import {
   EditorView,
   ViewUpdate
 } from '@codemirror/view';
+import { TextboxWidget } from './TextboxesManager';
 
 
 /**
@@ -320,7 +321,45 @@ export class SnippetsManager {
     }
   }
 
-  applyTextboxes = (templateId: string, snippets: Snippet[]) => {
-    
+  applyTextboxes = (templateId: string, snippets: Snippet[], line: number, charRange : number[], content: string) => {
+    console.log("in applyTextboxes function");
+    for(const snippet of snippets){
+      let targetView : EditorView | undefined;
+      for(const [view, cellId] of this.cellMap.entries()){
+        if(cellId === snippet.cell_id){
+          targetView = view;
+          break;
+        }
+      }
+      if(!targetView){
+        return;
+      }
+
+      const doc = targetView?.state.doc;
+      const targetLine = doc.line(line);
+      const from = targetLine.from + charRange[0];
+      const to = targetLine.from + charRange[1];
+
+      setTimeout(() => {
+        const builder = new RangeSetBuilder<Decoration>();
+        targetView?.dispatch({changes: { from: from , to: to, insert: content}});
+        builder.add(
+          from,
+          from + content.length,
+          Decoration.replace({
+          widget: new TextboxWidget(""),
+          side: 1,
+          inclusive: false
+        })
+      );
+      const decoSet = builder.finish();
+
+      targetView?.dispatch({
+        effects: StateEffect.appendConfig.of([
+          EditorView.decorations.of(decoSet)
+        ])
+      })
+    }, 0);
+    }
   } 
 }

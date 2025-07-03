@@ -412,8 +412,13 @@ export class LibraryWidget extends ReactWidget {
         textbox.content = content;
       }
     }
+    for(const textbox of filteredTextboxes){
+      this.textboxesManager.snippetTextboxDispatcher(id, textbox.id);
+      console.log("called snippetTextboxDispatcher")
+    }
+
     this.update();
-    console.log("updated textbox tracke r", this.textboxesManager.textboxesTracker);
+    console.log("updated textbox tracker", this.textboxesManager.textboxesTracker);
   }
 
   toggleTemplateColor = (id: string) => {
