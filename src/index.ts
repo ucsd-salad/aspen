@@ -283,10 +283,12 @@ commands.addCommand('templates:unsync', {
     rank: 1
   });
   app.contextMenu.addItem({
-    command: 'templates:unsync',
+  command: 'templates:unsync',
     selector: '.jp-Notebook',
     rank: 1
   });
+
+
 
   /** Registers Library Widget to the right sidebar. */
   app.shell.add(libraryWidget, "right", {rank: 300});
