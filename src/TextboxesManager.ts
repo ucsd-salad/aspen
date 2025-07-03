@@ -76,7 +76,7 @@ export class TextboxesManager {
     public textboxesTracker : Textbox[];
     // public textboxesMap : Map<number, number>;
     private templatesManager : TemplatesManager
-    // private snippetsManager : SnippetsManager
+    private snippetsManager : SnippetsManager
 
     constructor (templates: TemplatesManager, snippets: SnippetsManager){
         this.textboxesTracker = [];
