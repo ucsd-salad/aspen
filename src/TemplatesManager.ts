@@ -92,6 +92,7 @@ export class TemplatesManager {
         detail: {templateID: templateId, textboxes: template.textboxes}
       }));
     } catch (error : unknown ) {
+    }).catch((error: unknown) => {
       console.error(`Failed to delete template ${template.name} ${templateId}`, error);
     }
   }
