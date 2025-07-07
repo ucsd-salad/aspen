@@ -1,7 +1,7 @@
 /* eslint-disable curly */
 /* eslint-disable @typescript-eslint/quotes */
 /* eslint-disable prettier/prettier */
-import { Extension } from '@codemirror/state';
+import { Extension, /* StateEffect */ } from '@codemirror/state';
 import {
   DecorationSet,
   EditorView,
@@ -9,7 +9,7 @@ import {
   ViewUpdate,
   keymap
 } from '@codemirror/view';
-import { SnippetsManager } from './snippetManager';
+import { SnippetsManager, /* textboxStateField */ } from './snippetManager';
 import { TextboxesManager } from './TextboxesManager';
 import { Snippet } from './types';import { defaultKeymap} from '@codemirror/commands';
 import { customKeymap } from './customkeyBinds';
@@ -93,7 +93,51 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
         
         // Initialize decorations
         this.decorations = snippetsManager.assignDecorations(view);
-        
+        /*
+        setTimeout(() => {
+          view.dispatch({
+            effects: StateEffect.appendConfig.of([textboxStateField])
+          });
+        }, 0);
+        */
+
+        /**
+         * Event listener for paste events
+         * 
+         * Handles when a template is pasted into the editor from the clipboard.
+         * Parses the clipboard data and creates a new snippet instance if it contains
+         * a valid template.
+         */
+        view.dom.addEventListener("paste", event => {
+          event.preventDefault();
+  
+          const clipboardContent = event.clipboardData?.getData('application/json');
+          const droppedText = event.clipboardData?.getData('text/plain');
+          console.log("dropped text app/json", clipboardContent);
+          console.log("dropped text text/plain", droppedText);
+  
+          if (!clipboardContent) return;
+          if(!droppedText) return;
+  
+          const parsedText = JSON.parse(clipboardContent);
+          if(!(parsedText.marker === "aspen-template")) return; 
+          
+          const selection = view.state.selection.main;
+          const dropPos = selection.from;
+          const startLine = view.state.doc.lineAt(dropPos).number;
+          const endLine = startLine + droppedText.split('\n').length - 1;
+          console.log("Start line", startLine);
+          console.log("End line,", endLine);
+  
+          const templateId = parsedText.templateID;
+          console.log("The template id associated with the instance", templateId);
+          snippetsManager.create(view, startLine, endLine, templateId, droppedText);
+  
+          setTimeout(() => {
+            this.decorations = snippetsManager.assignDecorations(view);
+          }, 10); // A small delay to ensure updates are applied after the text is pasted
+        });
+  
         /**
          * Event listener for drop events
          * 
@@ -204,8 +248,9 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
           
           // Detect when a snippet is updated
           for(const snippet of editedSnippets){
+            textboxesManager.updateTextbox(snippet.id, update, this.view);
+
             if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line){
-              console.log("cursor found in snippet & update detected, diffs function would be called here")
               console.log("the update was", inserted.toString());
               if(currentView){
                 textboxesManager.diffCheck(snippet, cursorLine, currentView);
