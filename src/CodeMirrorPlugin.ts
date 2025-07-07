@@ -119,6 +119,13 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
             effects: StateEffect.appendConfig.of([textboxStateField])
           });
         }, 0);
+
+        // Dispatch textbox decorations
+        setTimeout(() => {
+          view.dispatch({
+            effects: StateEffect.appendConfig.of([textboxStateField])
+          });
+        }, 0);
         
         /**
          * Event listener for paste events
