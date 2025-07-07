@@ -126,7 +126,7 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
          * Handles when a template is pasted into the editor from the clipboard.
          * Parses the clipboard data and creates a new snippet instance if it contains
          * a valid template.
-         */
+         
         view.dom.addEventListener("paste", event => {
           event.preventDefault();
   
@@ -150,13 +150,16 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
   
           const templateId = parsedText.templateID;
           console.log("The template id associated with the instance", templateId);
-          snippetsManager.create(view, startLine, endLine, templateId, droppedText);
+          const cellId : string = notebookTracker.currentWidget.content.activeCell.model.id;
+          const notebookId : string = notebookTracker.currentWidget.context.path
+          snippetsManager.create(view, startLine, endLine, templateId, droppedText,notebookId, cellId);
   
           setTimeout(() => {
             this.decorations = snippetsManager.assignDecorations(view);
           }, 10); // A small delay to ensure updates are applied after the text is pasted
         });
-  
+        */
+       
         /**
          * Event listener for drop events
          * 
