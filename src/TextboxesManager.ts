@@ -256,16 +256,27 @@ export class TextboxesManager {
         update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
             const insertedLines = inserted.toString().split("\n").length - 1;
             const removedLines = doc.lineAt(toA).number - doc.lineAt(fromA).number;
+            console.log("insertedLines, removedLines", insertedLines, removedLines);
             const updateFrom = doc.lineAt(fromA).number;
             const updateTo = doc.lineAt(toA).number;
+            console.log("updateFrom - updateTo ", updateFrom, updateTo);
 
             for(const textbox of textboxes){
                 // case 1 -> lines inserted/removed before textbox
                 if(updateFrom < textbox.line){
                     textbox.line += insertedLines - removedLines;
+                    this.snippetsManager.applyTextboxes(
+                        textbox.templateId,
+                        textbox.snippetId!,
+                        textbox.line,
+                        [textbox.from, textbox.to],
+                        textbox.content,
+                        textbox.id
+                    );
+                    console.log("lines inserted/removed before textbox, updated textbox:", textbox);
                 }
                 //case 2 -> edits in same line as textbox
-                if(updateFrom <= textbox.line && updateTo >= textbox.line){
+                else if(updateFrom <= textbox.line && updateTo >= textbox.line){
                     const updateOffset = fromA - doc.line(textbox.line).from;
                     // case 2.1 -> edit is before the textbox
                     if(updateOffset < textbox.from){
@@ -273,6 +284,15 @@ export class TextboxesManager {
                         console.log("the delta is: ", delta);
                         textbox.from += delta;
                         textbox.to += delta;
+                        this.snippetsManager.applyTextboxes(
+                            textbox.templateId,
+                            textbox.snippetId!,
+                            textbox.line,
+                            [textbox.from, textbox.to],
+                            textbox.content,
+                            textbox.id
+                        );
+                        console.log("edit before the textbox, new from and to: ", textbox.from, textbox.to);
                     }
                     // case 2.2 -> edit is after textbox
                     else if(updateOffset > textbox.to){
