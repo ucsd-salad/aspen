@@ -1,14 +1,14 @@
 /* eslint-disable curly */
 /* eslint-disable @typescript-eslint/quotes */
 /* eslint-disable prettier/prettier */
-import { Extension, /* StateEffect */ } from '@codemirror/state';
+import { Extension, StateEffect } from '@codemirror/state';
 import {
   DecorationSet,
   EditorView,
   ViewPlugin,
   ViewUpdate,
 } from '@codemirror/view';
-import { SnippetsManager, /* textboxStateField */ } from './snippetManager';
+import { SnippetsManager, textboxStateField } from './snippetManager';
 import { TextboxesManager } from './TextboxesManager';
 import { Snippet } from './types';
 // Create a global flag to track if the event listener has been registered
@@ -132,14 +132,14 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
         
         // Initialize decorations
         this.decorations = snippetsManager.assignDecorations(view);
-        /*
+
+        // Dispatch textbox decorations
         setTimeout(() => {
           view.dispatch({
             effects: StateEffect.appendConfig.of([textboxStateField])
           });
         }, 0);
-        */
-
+        
         /**
          * Event listener for paste events
          * 

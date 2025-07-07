@@ -8,7 +8,7 @@
 /* eslint-disable curly */
 /* eslint-disable @typescript-eslint/quotes */
 /* eslint-disable prettier/prettier */
-import { RangeSetBuilder, StateEffect, Range, /* StateField */ } from '@codemirror/state';
+import { RangeSetBuilder, StateEffect, Range, StateField } from '@codemirror/state';
 import { ContentsManager } from "@jupyterlab/services";
 import { TemplatesManager } from './TemplatesManager';
 import { Snippet } from "./types";
@@ -28,7 +28,7 @@ import { TextboxWidget } from './TextboxesManager';
  * It maintains the connection between snippet/template instances in the editor and their templates.
  */
 
-/* Defining StateEffect and StateField for textbox updates
+// Defining StateEffect and StateField for textbox updates
 export const updateTextboxEffect = StateEffect.define<DecorationSet>();
 
 export const textboxStateField = StateField.define<DecorationSet>({
@@ -36,16 +36,16 @@ export const textboxStateField = StateField.define<DecorationSet>({
         return Decoration.none;
       },
       update(decos, tr){
-        return tr.effects.reduce((decoSet, effect) => {
-          if(effect.is(updateTextboxEffect)) {
+        for(let effect of tr.effects){
+          if(effect.is(updateTextboxEffect)){
             return effect.value;
           }
-          return decoSet.map(tr.changes);
-        }, decos);
+        }
+        return decos;
       },
       provide: f => EditorView.decorations.from(f)
     });
-*/
+
 
 export class SnippetsManager {
   public cellCounter; /** Counter for generating unique cell IDs */
@@ -55,7 +55,6 @@ export class SnippetsManager {
   private templatesManager : TemplatesManager;
   private textboxMap: Map<number, Range<Decoration>>; /** Map to help track textbox decorations for updates */
   public activeTextboxes: DecorationSet;
-
 
   /**
    * Initializes a new instance of the SnippetsManager
@@ -67,6 +66,7 @@ export class SnippetsManager {
     this.templatesManager = templates;
     this.textboxMap = new Map<number, Range<Decoration>>();
     this.activeTextboxes = Decoration.none;
+    
 
     //this.contentsManager = contentsManager;
     /**Purpose: If the template is deleted it will call deleteSnippets */
@@ -398,9 +398,10 @@ export class SnippetsManager {
             this.textboxMap.set(textboxId, newDeco);
 
         targetView?.dispatch({
-          effects: StateEffect.appendConfig.of(
+          /* effects: StateEffect.appendConfig.of(
             EditorView.decorations.of(this.activeTextboxes))
-          //effects: updateTextboxEffect.of(this.activeTextboxes)
+          */
+          effects: updateTextboxEffect.of(this.activeTextboxes)
           });
       }, 0);
     }
