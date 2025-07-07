@@ -1,14 +1,14 @@
 /* eslint-disable curly */
 /* eslint-disable @typescript-eslint/quotes */
 /* eslint-disable prettier/prettier */
-import { Extension } from '@codemirror/state';
+import { Extension, /* StateEffect */ } from '@codemirror/state';
 import {
   DecorationSet,
   EditorView,
   ViewPlugin,
   ViewUpdate,
 } from '@codemirror/view';
-import { SnippetsManager } from './snippetManager';
+import { SnippetsManager, /* textboxStateField */ } from './snippetManager';
 import { TextboxesManager } from './TextboxesManager';
 import { Snippet } from './types';
 // Create a global flag to track if the event listener has been registered
@@ -36,7 +36,7 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
       }
       // Update decorations
       currentView.dispatch({
-        effects: [] 
+        effects: []
       });
   });
   
@@ -132,7 +132,14 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
         
         // Initialize decorations
         this.decorations = snippetsManager.assignDecorations(view);
-        
+        /*
+        setTimeout(() => {
+          view.dispatch({
+            effects: StateEffect.appendConfig.of([textboxStateField])
+          });
+        }, 0);
+        */
+
         /**
          * Event listener for paste events
          * 
@@ -256,8 +263,9 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
           
           // Detect when a snippet is updated
           for(const snippet of editedSnippets){
+            textboxesManager.updateTextbox(snippet.id, update, this.view);
+
             if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line){
-              console.log("cursor found in snippet & update detected, diffs function would be called here")
               console.log("the update was", inserted.toString());
               if(currentView){
                 textboxesManager.diffCheck(snippet, cursorLine, currentView);

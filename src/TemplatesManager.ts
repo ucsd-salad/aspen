@@ -192,10 +192,10 @@ export class TemplatesManager {
       }));
     }
 
-    getContent = (id: string): string | null => {
+    getContent = (id: string): string => {
       const template = this.get(id);
       if(!template){
-        return null;
+        return "";
       }
       
       const clean = template.content.replace(/{{\s*(.*?)\s*}}/g, '$1');

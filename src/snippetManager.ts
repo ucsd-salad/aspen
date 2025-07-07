@@ -8,10 +8,10 @@
 /* eslint-disable curly */
 /* eslint-disable @typescript-eslint/quotes */
 /* eslint-disable prettier/prettier */
-import { RangeSetBuilder, StateEffect } from '@codemirror/state';
+import { RangeSetBuilder, StateEffect, Range, /* StateField */ } from '@codemirror/state';
 import { ContentsManager } from "@jupyterlab/services";
 import { TemplatesManager } from './TemplatesManager';
-import { Snippet, /* Textbox */ } from "./types";
+import { Snippet } from "./types";
 import {
   Decoration,
   DecorationSet,
@@ -20,7 +20,6 @@ import {
 } from '@codemirror/view';
 import { TextboxWidget } from './TextboxesManager';
 
-
 /**
  * SnippetsManager Class
  * 
@@ -28,12 +27,36 @@ import { TextboxWidget } from './TextboxesManager';
  * This class handles the creation, tracking, updating, and visualization of snippets.
  * It maintains the connection between snippet/template instances in the editor and their templates.
  */
+
+/* Defining StateEffect and StateField for textbox updates
+export const updateTextboxEffect = StateEffect.define<DecorationSet>();
+
+export const textboxStateField = StateField.define<DecorationSet>({
+      create(){
+        return Decoration.none;
+      },
+      update(decos, tr){
+        return tr.effects.reduce((decoSet, effect) => {
+          if(effect.is(updateTextboxEffect)) {
+            return effect.value;
+          }
+          return decoSet.map(tr.changes);
+        }, decos);
+      },
+      provide: f => EditorView.decorations.from(f)
+    });
+*/
+
 export class SnippetsManager {
   public cellCounter; /** Counter for generating unique cell IDs */
   public snippetTracker: Snippet[]; /** Array to keep track of all active snippets */
   public cellMap: Map<EditorView, number>; /** Map to associate editor views with their unique cell IDs */
   //private contentsManager : ContentsManager;
   private templatesManager : TemplatesManager;
+  private textboxMap: Map<number, Range<Decoration>>; /** Map to help track textbox decorations for updates */
+  public activeTextboxes: DecorationSet;
+
+
   /**
    * Initializes a new instance of the SnippetsManager
    */
@@ -42,6 +65,9 @@ export class SnippetsManager {
     this.cellMap = new Map();
     this.cellCounter = 0;
     this.templatesManager = templates;
+    this.textboxMap = new Map<number, Range<Decoration>>();
+    this.activeTextboxes = Decoration.none;
+
     //this.contentsManager = contentsManager;
     /**Purpose: If the template is deleted it will call deleteSnippets */
     document.addEventListener('TemplateDeleted', (event: Event) => {
@@ -321,45 +347,65 @@ export class SnippetsManager {
     }
   }
 
-  applyTextboxes = (templateId: string, snippets: Snippet[], line: number, charRange : number[], content: string) => {
+  applyTextboxes(templateId: string, snippetId: string, line: number, charRange : number[], content: string, textboxId: number): DecorationSet {
     console.log("in applyTextboxes function");
-    for(const snippet of snippets){
       let targetView : EditorView | undefined;
-      for(const [view, cellId] of this.cellMap.entries()){
-        if(cellId === snippet.cell_id){
-          targetView = view;
-          break;
-        }
-      }
-      if(!targetView){
-        return;
-      }
+      const snippet = this.snippetTracker.find(s => s.id === snippetId);
+      if(snippet){
+        for(const [view, cellId] of this.cellMap.entries()){
+          if(cellId === snippet.cell_id){
+            targetView = view;
+            break;
+          }
+        } 
+        if(targetView){
+          const doc = targetView.state.doc;
+          const targetLine = doc.line(line);
+          const from = targetLine.from + charRange[0];
+          const lineEnd = targetLine.from + targetLine.length;
+          const to = Math.min(targetLine.from + charRange[1], lineEnd);
+          console.log("from-to:", from, to);
 
-      const doc = targetView?.state.doc;
-      const targetLine = doc.line(line);
-      const from = targetLine.from + charRange[0];
-      const to = targetLine.from + charRange[1];
+          setTimeout(() => {
+            // update text in document
+             targetView?.dispatch({changes: { from: from , to: to, insert: content}});
 
-      setTimeout(() => {
-        const builder = new RangeSetBuilder<Decoration>();
-        targetView?.dispatch({changes: { from: from , to: to, insert: content}});
-        builder.add(
-          from,
-          from + content.length,
-          Decoration.replace({
-          widget: new TextboxWidget(""),
-          side: 1,
-          inclusive: false
-        })
-      );
-      const decoSet = builder.finish();
+            // remove old decorations
+            const oldDeco = this.textboxMap.get(textboxId);
+            console.log("textbox map", this.textboxMap);
+            console.log("active textboxes size", this.activeTextboxes.size);
+            if(oldDeco){
+              this.activeTextboxes = this.activeTextboxes.update({
+                filter: (from, to, value) => {
+                  const widget = value.spec.widget as TextboxWidget;
+                  return widget.id !== textboxId;
+                }
+              });
+              console.log("old decoration set removed")
+              console.log("updatedDecos, ", this.activeTextboxes);
+              console.log("oldDeco", oldDeco);
+            }
 
-      targetView?.dispatch({
-        effects: StateEffect.appendConfig.of([
-          EditorView.decorations.of(decoSet)
-        ])
-      })
-    }, 0);
+            // create new textbox decoration
+            const newDeco = Decoration.replace({
+              widget: new TextboxWidget(content, from, to, textboxId),
+              side: 1,
+              inclusive: false
+            }).range(from, from + content.length);
+            this.activeTextboxes = this.activeTextboxes.update({
+              add: [newDeco]
+            });
+            this.textboxMap.set(textboxId, newDeco);
+
+        targetView?.dispatch({
+          effects: StateEffect.appendConfig.of(
+            EditorView.decorations.of(this.activeTextboxes))
+          //effects: updateTextboxEffect.of(this.activeTextboxes)
+          });
+      }, 0);
     }
+    return this.activeTextboxes; 
+    }
+  return Decoration.none;
   } 
 }
