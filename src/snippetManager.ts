@@ -44,27 +44,6 @@ export const textboxStateField = StateField.define<DecorationSet>({
       provide: f => EditorView.decorations.from(f)
     });
 
-
-
-// Defining StateEffect and StateField for textbox updates
-export const updateTextboxEffect = StateEffect.define<DecorationSet>();
-
-export const textboxStateField = StateField.define<DecorationSet>({
-      create(){
-        return Decoration.none;
-      },
-      update(decos, tr){
-        for(let effect of tr.effects){
-          if(effect.is(updateTextboxEffect)){
-            return effect.value;
-          }
-        }
-        return decos;
-      },
-      provide: f => EditorView.decorations.from(f)
-    });
-
-
 export class SnippetsManager {
   public cellCounter; /** Counter for generating unique cell IDs */
   public snippetTracker: Snippet[]; /** Array to keep track of all active snippets */
@@ -73,14 +52,9 @@ export class SnippetsManager {
   private templatesManager : TemplatesManager;
   private textboxMap: Map<number, Range<Decoration>>; /** Map to help track textbox decorations for updates */
   public activeTextboxes: DecorationSet;
-
-  private textboxMap: Map<number, Range<Decoration>>; /** Map to help track textbox decorations for updates */
-  public activeTextboxes: DecorationSet;
-
   /**
    * Initializes a new instance of the SnippetsManager
    */
-  constructor( contentsManager : ContentsManager, templates : TemplatesManager){
   constructor( contentsManager : ContentsManager, templates : TemplatesManager){
     this.snippetTracker = [];
     this.cellMap = new Map();
@@ -252,7 +226,6 @@ export class SnippetsManager {
     this.snippetTracker = this.snippetTracker.filter(s => s.id !== snippetId);
   }
   
-
   recomputeDecorations (view: EditorView, snippetId : string): DecorationSet {
     const builder = new RangeSetBuilder<Decoration>();
     for (const snippet of this.snippetTracker) {
@@ -309,7 +282,6 @@ assignDecorations(view: EditorView): DecorationSet {
     const cellID = this.cellMap.get(view);
     if (!cellID) return Decoration.none;
     const builder = new RangeSetBuilder<Decoration>();
-    const decorations = [];
     
     const snippetsInCell = this.snippetTracker
     .filter(s => s.cell_id === cellID)
@@ -340,30 +312,21 @@ assignDecorations(view: EditorView): DecorationSet {
             'data-snippet-id' : snippet.id.toString()
           },
         })
-      }
-    );
+      );
     
-        decorations.push({
-          from: endLine.from,
-          to: endLine.from,
-          deco: Decoration.line({
-            attributes: { 
+      builder.add(endLine.from, endLine.from, Decoration.line({
+          attributes: { 
             style: `border-bottom: 2px solid ${borderColor}; border-left: 2px solid ${borderColor}; border-right: 2px solid ${borderColor};`,
             class: 
             'snippet-end-line',
             'data-snippet-id': snippet.cell_id.toString() // Store snippet ID as data attribute
           },
-        })    
-      });
+        })
+      );
     }
-
-    decorations.sort((a, b) => a.from - b.from);
-    for(const {from, to, deco} of decorations){
-      builder.add(from, to, deco);
-    }
+    
     return builder.finish();
   }
-
 
   /**
    * Loads snippets from persistent storage
