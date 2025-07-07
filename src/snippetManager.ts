@@ -240,11 +240,10 @@ export class SnippetsManager {
 * - Implement different color schemes for dark and light editor modes
 * 
  */
-  assignDecorations(view: EditorView): DecorationSet {
+assignDecorations(view: EditorView): DecorationSet {
     const cellID = this.cellMap.get(view);
     if (!cellID) return Decoration.none;
     const builder = new RangeSetBuilder<Decoration>();
-    const decorations = [];
     
     const snippetsInCell = this.snippetTracker
     .filter(s => s.cell_id === cellID)
@@ -275,30 +274,21 @@ export class SnippetsManager {
             'data-snippet-id' : snippet.id.toString()
           },
         })
-      }
-    );
+      );
     
-        decorations.push({
-          from: endLine.from,
-          to: endLine.from,
-          deco: Decoration.line({
-            attributes: { 
+      builder.add(endLine.from, endLine.from, Decoration.line({
+          attributes: { 
             style: `border-bottom: 2px solid ${borderColor}; border-left: 2px solid ${borderColor}; border-right: 2px solid ${borderColor};`,
             class: 
             'snippet-end-line',
             'data-snippet-id': snippet.cell_id.toString() // Store snippet ID as data attribute
           },
-        })    
-      });
+        })
+      );
     }
-
-    decorations.sort((a, b) => a.from - b.from);
-    for(const {from, to, deco} of decorations){
-      builder.add(from, to, deco);
-    }
-
     return builder.finish();
   }
+
 
   /**
    * Loads snippets from persistent storage
