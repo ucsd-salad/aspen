@@ -382,7 +382,6 @@ export class SnippetsManager {
 
             // remove old decorations
             const oldDeco = this.textboxMap.get(textboxId);
-            console.log("textbox map", this.textboxMap);
             console.log("active textboxes size", this.activeTextboxes.size);
             if(oldDeco){
               this.activeTextboxes = this.activeTextboxes.update({
@@ -392,8 +391,6 @@ export class SnippetsManager {
                 }
               });
               console.log("old decoration set removed")
-              console.log("updatedDecos, ", this.activeTextboxes);
-              console.log("oldDeco", oldDeco);
             }
 
             // create new textbox decoration
