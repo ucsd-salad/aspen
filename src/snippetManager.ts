@@ -323,7 +323,6 @@ assignDecorations(view: EditorView): DecorationSet {
           break;
         }
       }
-  
       if (!targetView) {
         console.log(`Editor view for cell ID ${snippet} not found`)
         return;

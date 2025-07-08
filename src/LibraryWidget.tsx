@@ -338,7 +338,17 @@ export class LibraryWidget extends ReactWidget {
       }
     }
     for(const textbox of filteredTextboxes){
-      this.textboxesManager.snippetTextboxDispatcher(id, textbox.id);
+      let edited = this.textboxesManager.textboxesTracker.find(t => id === t.templateId && t.snippetId)
+      let relativePos = 0;
+      if(edited){
+        const snippetEnd = this.snippetsManager.snippetTracker.find(s => s.id === edited!.snippetId)!.end_line;
+        relativePos = snippetEnd - textbox.line;
+      }
+      else{
+        console.log("couldn't find existing textboxes in snippet")
+      }
+      console.log(relativePos);
+      this.textboxesManager.snippetTextboxDispatcher(id, textbox.id, relativePos);
       console.log("called snippetTextboxDispatcher")
     }
 

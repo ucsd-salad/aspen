@@ -57,11 +57,11 @@ export interface Textbox{
 }
 
 /**
-* @type id: number - position of textbox????
+* @type id: number - Date created, unique identifier for the textbox
 * @type content : string - Content in textbox
 * @type line : number - Line number in cell
-* @type from : number - Starting position of textbox
-* @type to : number - Ending position of textbox
+* @type from : number - Starting position of textbox (in snippets, relative to line; in templates, relative to content)
+* @type to : number - Ending position of textbox (in snippets, relative to line; in templates, relative to content)
 * @type template_id: string - Reference to associated templateID
 * @type template_id: string - Reference to associated snippetID (if part of a snippet)
 */
