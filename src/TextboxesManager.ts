@@ -180,25 +180,46 @@ export class TextboxesManager {
         1. Called when template textbox is updated (for now)
         2. update textboxesTracker with new textboxes
     */
-    snippetTextboxDispatcher(templateId: string, textboxId: number): void{
+    snippetTextboxDispatcher(templateId: string, textboxId: number, relativePos: number): void{
         let snippets = this.snippetsManager.snippetTracker.filter(s => s.template_id === templateId);
+        console.log("snippets: ", snippets);
         const t = this.get(textboxId);
+        console.log("textboxid ", textboxId);
+        console.log("textbox tracker ", this.textboxesTracker);
         if(t){
             for(const snippet of snippets){
-                const textbox : Textbox = {
-                    id: this.generateTextboxId(),
-                    content: t.content, 
-                    line: t.line,
-                    from: t.from,
-                    to: t.to,
-                    templateId: templateId,
-                    snippetId: snippet.id
+                // this needs to also fiter by position or something because this just gives the first found match by snippet id
+                // if there are multiple textboxes in one snippet this is problematic
+                let existingTextbox = this.textboxesTracker.find(t => t.snippetId === snippet.id);
+                console.log("existingTextbox: ", existingTextbox);
+                // If there is already a textbox at the position -> do not update this textbox?
+                // Otherwise, create a new textbox
+                if(!existingTextbox){
+                    const textbox : Textbox = {
+                        id: this.generateTextboxId(),
+                        content: t.content, 
+                        line: snippet.start_line + relativePos,
+                        from: t.from,
+                        to: t.to,
+                        templateId: templateId,
+                        snippetId: snippet.id
+                    }
+                    this.textboxesTracker.push(textbox);
+                    console.log("textboxTracker after snippetTextboxDispatcher was called: ", this.textboxesTracker );
+                    this.snippetsManager.applyTextboxes(
+                        templateId,
+                        snippet.id,
+                        textbox.line,
+                        [t.from, t.to],
+                        t.content,
+                        textbox.id
+                    );
                 }
-                this.textboxesTracker.push(textbox);
-                this.snippetsManager.applyTextboxes(templateId, snippet.id, t.line, [t.from, t.to], t.content, textboxId);
             }
-            
         } 
+        else{
+            console.log("for some reason the textbox was not found");
+        }
     }
 
     diffCheck(snippet: Snippet, line: number, view: EditorView): void{
@@ -256,10 +277,8 @@ export class TextboxesManager {
         update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
             const insertedLines = inserted.toString().split("\n").length - 1;
             const removedLines = doc.lineAt(toA).number - doc.lineAt(fromA).number;
-            console.log("insertedLines, removedLines", insertedLines, removedLines);
             const updateFrom = doc.lineAt(fromA).number;
             const updateTo = doc.lineAt(toA).number;
-            console.log("updateFrom - updateTo ", updateFrom, updateTo);
 
             for(const textbox of textboxes){
                 // case 1 -> lines inserted/removed before textbox
@@ -273,7 +292,6 @@ export class TextboxesManager {
                         textbox.content,
                         textbox.id
                     );
-                    console.log("lines inserted/removed before textbox, updated textbox:", textbox);
                 }
                 //case 2 -> edits in same line as textbox
                 else if(updateFrom <= textbox.line && updateTo >= textbox.line){
@@ -292,7 +310,7 @@ export class TextboxesManager {
                             textbox.content,
                             textbox.id
                         );
-                        console.log("edit before the textbox, new from and to: ", textbox.from, textbox.to);
+                        // console.log("edit before the textbox, new from and to: ", textbox.from, textbox.to);
                     }
                     // case 2.2 -> edit is after textbox
                     else if(updateOffset > textbox.to){
