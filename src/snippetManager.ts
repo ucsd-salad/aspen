@@ -187,6 +187,8 @@ export class SnippetsManager {
 
     this.snippetTracker = this.snippetTracker.filter(s => s.id !== snippetId);
   }
+  
+
 
 
 /**
