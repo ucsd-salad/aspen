@@ -41,7 +41,7 @@ export class TemplatesManager {
       dateCreated: new Date(),
       dateUpdated: new Date(),
       tags: [],
-      color: this.assignColor()  // Default color
+      color: this.assignColor()  
     }
     this.templates.push(template);
     this.activeTemplateHighlightIds.add(template.id);
@@ -158,11 +158,10 @@ export class TemplatesManager {
    */
   toggleColor (id: string) : void {
     if (this.activeTemplateHighlightIds.has(id)) {
-      this.activeTemplateHighlightIds.delete(id); // turn OFF
+      this.activeTemplateHighlightIds.delete(id); 
     } else {
-      this.activeTemplateHighlightIds.add(id); // turn ON
+      this.activeTemplateHighlightIds.add(id);
     }  
-    // Dispatch an event to notify the editor to update decorations
     document.dispatchEvent(new CustomEvent("Toggle Template Highlight", {
       detail: {templateId: id}
     }));
@@ -172,7 +171,6 @@ export class TemplatesManager {
    * Loads all templates from the filesystem into memory.
    */
   async loadTemplates() : Promise<void> {
-    // Clear existing templates before loading
     this.templates = [];
 
     try {
@@ -185,13 +183,13 @@ export class TemplatesManager {
             const templateData = JSON.parse(fileModel.content as string);
 
             const template: ITemplate = {
-              id: templateData.id || `${Date.now()}`,  // Use provided ID or generate new one
-              name: templateData.name || file.name,    // Use provided name or filename
-              content: templateData.content || "",     // Use provided content or empty string
+              id: templateData.id || `${Date.now()}`,  
+              name: templateData.name || file.name,  
+              content: templateData.content || "",   
               dateCreated: new Date(templateData.dateCreated || Date.now()),
               dateUpdated: new Date(templateData.dateUpdated || Date.now()),
-              tags: templateData.tags || [],           // Use provided tags or empty array
-              color: templateData.color || "#ffffff"   // Use provided color or default white
+              tags: templateData.tags || [],        
+              color: templateData.color || "#ffffff" 
             };
 
             this.templates.push(template);
