@@ -4,25 +4,15 @@
 import { ITemplate, IContentsManager } from "./types";
 
 /**
- * TemplatesManager Class
- * 
  * This class is responsible for managing templates within the application.
  * It handles creation, storage, retrieval, updating, and deletion of templates.
  * Templates are stored both in-memory as an array and persisted as JSON files.
  */
 export class TemplatesManager {
-  /** Array containing all loaded templates */
-  private templates: ITemplate[]; // TODO:refactor so it is private! this needs to be done during libWidget refactor
-  
-  /** JupyterLab's ContentsManager to handle file operations */
+  private templates: ITemplate[];
   private contentsManager: IContentsManager;
-
   activeTemplateHighlightIds: Set<string> = new Set();
 
-  /**
-   * Initializes a new instance of the TemplatesManager
-   * Sets up an empty templates array and creates a ContentsManager instance
-   */
   constructor(contentManager: IContentsManager){
     this.templates = [];
     this.contentsManager = contentManager;
@@ -79,7 +69,6 @@ export class TemplatesManager {
     const template = this.get(templateId);
     if (!template) return;
 
-    // Filter out the template with the specified ID
     this.templates = this.templates.filter(template => template.id !== templateId);
 
     try {
@@ -181,10 +170,6 @@ export class TemplatesManager {
 
   /**
    * Loads all templates from the filesystem into memory.
-   * 
-   * Used to initialize or refresh the templates array using the persisted JSON files.
-   * It provides data persistence across browser reloads and sessions.
-   * 
    */
   async loadTemplates() : Promise<void> {
     // Clear existing templates before loading

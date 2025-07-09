@@ -10,9 +10,7 @@ import {ITemplate, ISnippet} from "./types";
 import {TemplatesManager} from "./TemplatesManager";
 import {SnippetsManager} from "./snippetManager";
 
-/**
- * React Library Component.
- */
+
 function Library({
   templates,
   snippets,
@@ -219,8 +217,6 @@ function Library({
 
 /**
  * LibraryWidget extends ReactWidget, which in turn extends Widget.
- * Widget is a core component of the Lumino library.
- * 
  * This class manages the template connection as well as renders the Library react component
  */
 export class LibraryWidget extends ReactWidget {
