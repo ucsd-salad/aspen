@@ -81,9 +81,8 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
           }, 10);
 
      });
-     
-     
-  }
+    }
+
   const viewPlugin = ViewPlugin.fromClass(
     class {
       /** The current set of decorations in the editor */
