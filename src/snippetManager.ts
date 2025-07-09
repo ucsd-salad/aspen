@@ -17,7 +17,6 @@ import {
 import { TextboxWidget } from './TextboxesManager';
 import { getTriggeredByCtrlEnter, setTriggeredByCtrlEnter } from './customkeyBinds';
 
-
 /**
  * SnippetsManager Class
  * 
@@ -26,7 +25,7 @@ import { getTriggeredByCtrlEnter, setTriggeredByCtrlEnter } from './customkeyBin
  * It maintains the connection between snippet/template instances in the editor and their templates.
  */
 
-// Defining annotation for when textbox changes document to prevent updates
+// Defining annotation for when textbox changes document to prevent diff check from running when a textbox updates
 export const InternalUpdate = Annotation.define<boolean>();
 // Defining StateEffect and StateField for textbox updates
 export const updateTextboxEffect = StateEffect.define<DecorationSet>();
@@ -53,7 +52,7 @@ export class SnippetsManager {
   //private contentsManager : ContentsManager;
   private templatesManager : TemplatesManager;
   private textboxMap: Map<number, Range<Decoration>>; /** Map to help track textbox decorations for updates */
-  public activeTextboxes: DecorationSet;
+  public activeTextboxes: DecorationSet;  /** Combined decoration set for all active textboxes */
 
   /**
    * Initializes a new instance of the SnippetsManager
@@ -359,7 +358,17 @@ assignDecorations(view: EditorView): DecorationSet {
     }
   }
 
-  // TODO: refactor later to have less parameters
+  /**
+     * applyTextboxes:
+     * Method responsible for:
+     *  - Updating the document to reflect the textbox content
+     *  - Creating textbox widget decorations
+     *  - Updating textbox decoration map and decoration set
+     * 
+     * This method is called in: templateTextboxDispatcher, snippetTextboxDispatcher, updateTextbox, textboxUpdate event listener (all TextboxesManager.ts)
+     */
+
+  // TODO: refactor later to have less parameters and to possibly not be async anymore
   async applyTextboxes(templateId: string, snippetId: string, line: number, charRange : number[], content: string, textboxId: number){
       let targetView : EditorView | undefined;
       const snippet = this.snippetTracker.find(s => s.id === snippetId);
@@ -372,7 +381,7 @@ assignDecorations(view: EditorView): DecorationSet {
           }
         } 
         if(targetView){
-          // update text in document
+          // calculations for decoration range
           const doc = targetView.state.doc;
           const targetLine = doc.line(line);
           const from = targetLine.from + charRange[0];
@@ -388,16 +397,19 @@ assignDecorations(view: EditorView): DecorationSet {
 
           console.log("from-to:", from, to);
 
+          // update document with new content
           requestAnimationFrame(() => {
             targetView!.dispatch({changes: {from, to, insert: content}, annotations: InternalUpdate.of(true)});
           });
 
           // apply textboxes after document updates
           await new Promise(resolve => requestAnimationFrame(resolve));
+            // new range calculations (to reflect document changes)
             const newDoc = targetView!.state.doc;
             const newTargetLine = newDoc.line(line);
             const newFrom = newTargetLine.from + charRange[0];
             const newTo = newFrom + content.length;
+
             console.log("updated document values: ", {
               newDocLength: newDoc.length,
               newTargetLine: newTargetLine,
@@ -405,7 +417,7 @@ assignDecorations(view: EditorView): DecorationSet {
               newTo: newTo
             });
           
-            // remove old decorations
+            // remove old decorations from textbox map and decoration set
             const oldDeco = this.textboxMap.get(textboxId);
             console.log("oldDeco: ", oldDeco);
             if(oldDeco){
@@ -417,7 +429,7 @@ assignDecorations(view: EditorView): DecorationSet {
               });
               console.log("old decoration set removed")
             }
-
+            
             // create new textbox decoration
             const newDeco = Decoration.replace({
               widget: new TextboxWidget(content, newFrom, newTo, textboxId),

@@ -113,6 +113,8 @@ function Library({
     setEditingId(null); // exit editing mode
   }
 
+  // Function to parse template into plain text and textboxes
+  // Enables react to render textboxes in library
   const parseTemplate = (content: string) => {
     // console.log("content passed into parseTemplate: ", content);
     const parts = content.split(/({{.*?}})/g);
@@ -133,6 +135,8 @@ function Library({
     });
   }
 
+  // Function to render textboxes in templates
+  // TODO: fix styling to match textbox widget
   const renderTextboxes = (content: string ) => {
     const parsed = parseTemplate(content);
     return parsed.map((t, i) => {
@@ -312,9 +316,12 @@ export class LibraryWidget extends ReactWidget {
     this.update();
   }
 
+  // TODO: update with try-catch changes in main
+  // TODO: do not dispatch textboxes in snippets
   editTemplate = (id: string, newContent: string) => {
     this.templateManager.edit(id, newContent);
-    // find all placeholders ({{}})
+
+    // find all placeholders ({{}}) by line
     const lines = newContent.split("\n");
     let matches: {
       line: number,
@@ -322,6 +329,7 @@ export class LibraryWidget extends ReactWidget {
       end: number,
       content: string
     }[] = [];
+
 
     lines.forEach((str, line) => {
       const regex = /{{\s*(.*?)\s*}}/g;
@@ -334,8 +342,8 @@ export class LibraryWidget extends ReactWidget {
           content: match[1].trim(),
         })
       }
-
     });
+
     // filter through textbox tracker to find all textboxes in the template
     const filteredTextboxes = this.textboxesManager.textboxesTracker.filter(t => t.templateId === id && !t.snippetId);
     let updatedTextboxes: {
@@ -347,10 +355,11 @@ export class LibraryWidget extends ReactWidget {
       console.warn("The number of textboxes in the template doesn't match the tracker")
     }
 
-    // sort so that the matches and textboxes are in the correct order
+    // sort so that the matches and textboxes are in the correct order (by position)
     filteredTextboxes.sort((a, b) => a.from - b.from);
     matches.sort((a, b) => a.start - b.start);
     // console.log("matches", matches);
+
     for(let i = 0; i < matches.length; i++){
       const match = matches[i];
       const textbox = filteredTextboxes[i];
@@ -368,12 +377,13 @@ export class LibraryWidget extends ReactWidget {
           });
       }
     }
-    // if the textbox was updated -> create textboxes for each snippet instance except for the snippets that have a textbox already
+    /*
     for(const t of updatedTextboxes){
       let relativePos = t.relativeLine;
       this.textboxesManager.snippetTextboxDispatcher(id, t.textbox.id, relativePos, t.oldContent);
     }
-
+    */
+   
     this.update();
     console.log("updated textbox tracker after editTemplate", this.textboxesManager.textboxesTracker);
   }

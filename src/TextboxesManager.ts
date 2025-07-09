@@ -4,6 +4,8 @@ import { SnippetsManager } from './snippetManager';
 import { Snippet, Textbox, Template } from './types';
 import { EditorView, WidgetType, ViewUpdate }from '@codemirror/view';
 
+// TextboxWidget Class: Provides the DOM widget for textboxes in the editor
+
 export class TextboxWidget extends WidgetType{
     name: string;
     from: number;
@@ -50,6 +52,11 @@ export class TextboxWidget extends WidgetType{
         input.addEventListener("keypress", e => e.stopPropagation());
         input.addEventListener("keyup", e => e.stopPropagation());
 
+        /** 
+         * Event listener to check when a textbox is edited
+         *  - Resize the textbox and replace the value
+         *  - Create and dispatch a custom event to update the textbox
+        */ 
         input.addEventListener("input", e => {
             resize();
             const newValue = input.value;
@@ -72,27 +79,41 @@ export class TextboxWidget extends WidgetType{
     }
 }
 
+
+/**
+ * TextboxesManager Class
+ * 
+ * Responsible for creating, managing, tracking, and updating textboxes
+ * Maintains connections between textboxes in templates (library view) and textboxes in snippets (editor)
+ */
+
 export class TextboxesManager {
-    public textboxesTracker : Textbox[];
-    // public textboxesMap : Map<number, number>;
+    public textboxesTracker : Textbox[]; // Array to keep track of all textboxes created
     private templatesManager : TemplatesManager
     private snippetsManager : SnippetsManager
 
     constructor (templates: TemplatesManager, snippets: SnippetsManager){
         this.textboxesTracker = [];
-        // this.textboxesMap = new Map<number, number>();
         this.templatesManager = templates;
         this.snippetsManager = snippets;
 
+       /** 
+         * Event listener that activates when a textbox widget's input is edited
+         *  - Resize the textbox and replace the value
+         *  - Create and dispatch a custom event to update the textbox
+        */ 
         document.addEventListener('textboxUpdate', e => {
             const customEvent = e as CustomEvent<{ id: number; content: string, view: EditorView}>;
             const { id, content, view } = customEvent.detail;
-            console.log(customEvent.detail);
+            // console.log(customEvent.detail);
+
+            // Get the textbox that was edited
             const target = this.textboxesTracker.find(t => t.id === id);
             
             if(target){
                 if(target.snippetId){
-                    console.log("OLD target", target)
+                    // console.log("OLD target", target)
+                    // Call applyTextboxes to update the textbox decoration with new content + ranges
                     this.snippetsManager.applyTextboxes(
                         target.templateId,
                         target.snippetId!,
@@ -102,9 +123,10 @@ export class TextboxesManager {
                         target.id
                     );
                 }
+                // Update both the textbox and the snippetsManager
                 target.content = content;
-                this.snippetsManager.update(view);
                 target.to = target.from + content.length;
+                this.snippetsManager.update(view);
                 console.log("NEW target", target);
                 console.log("updated snippets ", this.snippetsManager.snippetTracker);
             }
@@ -124,23 +146,40 @@ export class TextboxesManager {
         return id;
     }
 
+    /**
+     * templateTextboxDispatcher:
+     * Method responsible for:
+     *  - Updating the template content with placeholders ({{}}) where diffs are detected
+     *  - Creating a template textbox at the given position and checking that a textbox doesn't already exist at that position
+     *      - The content of this textbox is the initial text (before diff) 
+     *  - Creating a snippet textbox at the given position with the updated content
+     *  - Updating the textboxesTracker accordinly
+     * 
+     * This method is called in: this.diffCheck
+     */
+
     templateTextboxDispatcher(template: Template, oldContent: string, line: number, position: number, snippet: Snippet, updated: string, view: EditorView){
         const templateContent = this.templatesManager.getContent(template.id);
         let newContent = "";
 
+        // Calculations to get the position of the diff relative to the line
         const docLine = view.state.doc.lineAt(position);
         const linePos = position - docLine.from;
         // console.log("position & linePos", position, linePos);
-        if(templateContent){
-            //checking if there is already a textbox at the position -> if there is, don't create a new textbox
-            const targetTextbox = this.textboxesTracker.find(t => ((t.line === line) && (t.from <= position || t.to >= position) && (!t.snippetId)));
 
+        if(templateContent){
+            //checking if there is already a textbox at the position 
+            const targetTextbox = this.textboxesTracker.find(t => ((t.line === line) && (t.from <= position || t.to >= position) && (!t.snippetId)));
+            
+            // if there is -> update the values
             if(targetTextbox){
                 targetTextbox.from = position;
                 targetTextbox.from = position + oldContent.length;
             }
+            // otherwise -> create a new textbox
             else{
-                const textbox : Textbox = {
+                // create a template textbox (with the old content)
+                const tTextbox : Textbox = {
                     id: this.generateTextboxId(), 
                     content: oldContent,
                     line: line,
@@ -148,14 +187,14 @@ export class TextboxesManager {
                     to: linePos + oldContent.length,
                     templateId: template.id
                 }
-                this.textboxesTracker.push(textbox);
+                this.textboxesTracker.push(tTextbox);
 
                 // this is kinda different from how we planned (because i think we wanted the textbox to be empty but this would affect the template content so i have this)
                 newContent = templateContent.slice(0, position) + `{{${oldContent}}}` + template.content.slice(position + oldContent.length);
                 this.templatesManager.edit(template.id, newContent);
 
-                // also add a textbox to the edited snippet side
-                const snippetTextbox : Textbox = {
+                // create a snippet textbox (with the new content)
+                const sTextbox : Textbox = {
                     id: this.generateTextboxId(), 
                     content: updated,
                     line: line,
@@ -164,18 +203,29 @@ export class TextboxesManager {
                     templateId: template.id,
                     snippetId: snippet.id
                 }
-                this.textboxesTracker.push(snippetTextbox);
-                this.snippetsManager.applyTextboxes(template.id, snippet.id, line, [snippetTextbox.from, snippetTextbox.to], snippetTextbox.content, snippetTextbox.id);
+                this.textboxesTracker.push(sTextbox);
+                this.snippetsManager.applyTextboxes(template.id, snippet.id, line, [sTextbox.from, sTextbox.to], sTextbox.content, sTextbox.id);
             }
         }
     }
+
+    /**
+     * snippetTextboxDispatcher:
+     * Method responsible for:
+     *  - Dispatching textboxes in snippets
+     *      - When a snippet is created from a template with textboxes 
+     *      - FUTURE: When a template textbox is created by the user 
+     * 
+     * This method is called in: editTemplate (LibraryWidget.tsx)
+     */
+
     /*
     TODO:
-        1. Called when template textbox is updated (for now)
-        2. update textboxesTracker with new textboxes
+        1. FIX FOR ISSUE #25
     */
 
-    // this has to be async so applyTextboxes finishes updating the doc at each call
+    // OLD: this has to be async so applyTextboxes finishes updating the doc at each call
+    // also this implementation is outdated (used to be for propagating template textbox content down to all snippets)
     async snippetTextboxDispatcher(templateId: string, textboxId: number, relativePos: number, oldContent: string): Promise<void>{
         let snippets = this.snippetsManager.snippetTracker.filter(s => s.template_id === templateId);
         // console.log("snippets: ", snippets);
@@ -215,8 +265,16 @@ export class TextboxesManager {
         }
     }
 
+    /**
+     * diffCheck:
+     * Method responsible for:
+     *  - Running diffWords with a snippet that was edited and its linked template and getting the diff
+     *  - Dispatching textboxes in the template and edited snippet (through templateTextboxDispatcher)
+     * 
+     * This method is called in: update (CodeMirrorPlugin.ts)
+     */
+
     diffCheck(snippet: Snippet, line: number, view: EditorView): void{
-        console.log("diffCheck function called")
         const template = this.templatesManager.get(snippet.template_id);
         if(template){
             let templateContent =  this.templatesManager.getContent(template.id);
@@ -226,8 +284,10 @@ export class TextboxesManager {
                 console.warn("template content not found");
                 templateContent = "";
             }
+
             const diffs = diffWords(templateContent, snippet.content);
             console.log("diff output", diffs);
+            // pointer used to get the position of the diff (character level, relative to snippet content)
             let p = 0;
             // parse through snippet content until diff is found -> get position of diff -> add textbox
             for(let i = 0; i < diffs.length; i++){
@@ -245,7 +305,7 @@ export class TextboxesManager {
                     }
                 }
                 else if(diff.removed){
-                    // TODO: handle deletion case
+                    // TODO: handle deletion case (issue #23)
                     console.log(`${diffs[i].value} removed at position ${p}`);
                 }
                 else{
@@ -254,6 +314,16 @@ export class TextboxesManager {
             }
         }
     }
+
+
+    /**
+     * updateTextbox:
+     * Method responsible for:
+     *  - Updating the positions of the textboxes each time the document changes
+     *  - Reapplying textbox decorations accordingly
+     * 
+     * This method is called in: update (CodeMirrorPlugin.ts)
+     */
 
     updateTextbox(snippetId: string, update: ViewUpdate, view: EditorView): void{
         const doc = view.state.doc;
@@ -294,6 +364,7 @@ export class TextboxesManager {
             console.log("updated textbox tracker: ", this.textboxesTracker);
         });
         setTimeout(() => {
+            // Reapply decorations (setTimeout to avoid codemirror crashes)
             for(const textbox of textboxes){
                 this.snippetsManager.applyTextboxes(
                     textbox.templateId,
