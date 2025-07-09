@@ -296,7 +296,7 @@ export class LibraryWidget extends ReactWidget {
       renameTemplate={this.renameTemplate}
       editTemplate={this.editTemplate}
       toggleTemplateColor={this.toggleTemplateColor}
-      activeTemplateHighlightIds={this.templateManager.activeTemplateHighlightIds}
+      activeTemplateHighlightIds={this.templateManager.getActiveHighlights()}
       lastCreatedTemplateId={this.lastCreatedTemplateId}
     />;
   }

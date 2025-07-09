@@ -222,7 +222,7 @@ export class SnippetsManager {
     
     const snippetsInCell = this.snippetTracker
     .filter(s => s.cell_id === cellID)
-    .filter(s => this.templatesManager.activeTemplateHighlightIds.has(s.template_id))
+    .filter(s => this.templatesManager.getActiveHighlights().has(s.template_id))
     .sort((a, b) => a.start_line - b.start_line);
 
     //goes through the snippetTracker and checks startline/endline for each

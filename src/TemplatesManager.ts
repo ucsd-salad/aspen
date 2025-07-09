@@ -11,29 +11,36 @@ import { ITemplate, IContentsManager } from "./types";
 export class TemplatesManager {
   private templates: ITemplate[];
   private contentsManager: IContentsManager;
-  activeTemplateHighlightIds: Set<string> = new Set();
+  private activeHighlights: Set<string> = new Set();
 
   constructor(contentManager: IContentsManager){
     this.templates = [];
     this.contentsManager = contentManager;
+    this.activeHighlights = new Set();
   }
 
   getAll() : ITemplate[] {
-    return this.templates
+    return this.templates;
   }
 
-  get(templateId: string): ITemplate | undefined {
+  get(templateId: string) : ITemplate | undefined {
     return this.templates.find(template => template.id === templateId);
+  }
+
+  getActiveHighlights() : Set<string> {
+    return this.activeHighlights;
   }
 
   /**
    * Creates a new template from the provided code snippet
-   * 
    * @param codeSnippet - The code content to be saved as a template
-   * 
    */
-
   async create(codeSnippet: string) : Promise<ITemplate | void> {
+    if (!codeSnippet.trim()){
+      console.error("Empty or whitespace-only string")
+      return;
+    }
+
     const template: ITemplate = {
       id: `${Date.now()}`, 
       name: `Template ${this.templates.length + 1}`, 
@@ -44,7 +51,7 @@ export class TemplatesManager {
       color: this.assignColor()  
     }
     this.templates.push(template);
-    this.activeTemplateHighlightIds.add(template.id);
+    this.activeHighlights.add(template.id);
 
     try {
       await this.contentsManager.save(`/snippets/${template.name}.json`, {
@@ -61,13 +68,20 @@ export class TemplatesManager {
 
   /**
    * Deletes a template from both the in-memory array and filesystem
-   * 
    * @param id - The unique identifier of the template to delete
    * @param name - The name of the template (used for file path construction)
    */
-  async delete(templateId : string ) : Promise<void> {
+  async delete(templateId : string) : Promise<void> {
+    if (!templateId.trim){
+      console.error("Empty or whitespace-only string")
+      return;
+    }
+
     const template = this.get(templateId);
-    if (!template) return;
+    if (!template){
+      console.error(`Failed to get the requested template ${templateId} within delete`)
+      return;
+    };
 
     this.templates = this.templates.filter(template => template.id !== templateId);
 
@@ -83,14 +97,21 @@ export class TemplatesManager {
 
   /**
    * Renames a template and updates its file path
-   * 
    * @param id - The unique identifier of the template to rename
    * @param newName - The new name to assign to the template
-   * 
    */
   async rename(templateId: string, newName: string) : Promise<void> {
+    if (!templateId.trim()) {
+      console.error("Empty or whitespace-only string")
+      return;
+    }
+
     const template = this.get(templateId);
-    if (!template) return;
+    if (!template){
+      console.error(`Failed to get the requested template ${templateId} within rename`)
+      return;
+    };
+
 
     const oldName = template.name;
     const oldPath = `/snippets/${template.name}.json`;
@@ -113,14 +134,21 @@ export class TemplatesManager {
 
   /**
    * Updates the content of an existing template
-   * 
    * @param id - The unique identifier of the template to edit
    * @param newContent - The new content to replace the existing template content
-   * 
    */
   async edit(templateId: string, newContent: string) : Promise<void> {
+    if (!templateId.trim()) {
+      console.error("Empty or whitespace-only string")
+      return;
+    }
+
     const template = this.get(templateId);
-    if (!template) return;
+    if (!template){
+      console.error(`Failed to get the requested template ${templateId} within edit`)
+      return;
+    };
+
 
     template.content = newContent;
     template.dateUpdated = new Date();
@@ -157,10 +185,10 @@ export class TemplatesManager {
    * If toggled off, it is deleted from the list.
    */
   toggleColor (id: string) : void {
-    if (this.activeTemplateHighlightIds.has(id)) {
-      this.activeTemplateHighlightIds.delete(id); 
+    if (this.activeHighlights.has(id)) {
+      this.activeHighlights.delete(id); 
     } else {
-      this.activeTemplateHighlightIds.add(id);
+      this.activeHighlights.add(id);
     }  
     document.dispatchEvent(new CustomEvent("Toggle Template Highlight", {
       detail: {templateId: id}
@@ -183,7 +211,7 @@ export class TemplatesManager {
             const templateData = JSON.parse(fileModel.content as string);
 
             const template: ITemplate = {
-              id: templateData.id || `${Date.now()}`,  
+              id: templateData.id,  
               name: templateData.name || file.name,  
               content: templateData.content || "",   
               dateCreated: new Date(templateData.dateCreated || Date.now()),
