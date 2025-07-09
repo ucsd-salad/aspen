@@ -4,7 +4,7 @@
 /* eslint-disable prettier/prettier */
 /* eslint-disable @typescript-eslint/quotes */
 /* eslint-disable prettier/prettier */
-import { RangeSetBuilder, StateEffect, Range, StateField } from '@codemirror/state';
+import { RangeSetBuilder, StateEffect, Range, StateField, Annotation } from '@codemirror/state';
 import { ContentsManager } from "@jupyterlab/services";
 import { TemplatesManager } from './TemplatesManager';
 import { Snippet } from "./types";
@@ -26,9 +26,10 @@ import { getTriggeredByCtrlEnter, setTriggeredByCtrlEnter } from './customkeyBin
  * It maintains the connection between snippet/template instances in the editor and their templates.
  */
 
+// Defining annotation for when textbox changes document to prevent updates
+export const InternalUpdate = Annotation.define<boolean>();
 // Defining StateEffect and StateField for textbox updates
 export const updateTextboxEffect = StateEffect.define<DecorationSet>();
-
 export const textboxStateField = StateField.define<DecorationSet>({
       create(){
         return Decoration.none;
@@ -91,6 +92,17 @@ export class SnippetsManager {
     }
     return this.cellMap.get(view);
   }
+
+  /*
+  getView(cell_id: string){
+    for(const [view, id] of this.cellMap.entries()){
+      if(id === cell_id){
+        return view;
+      }
+    }
+    return undefined;
+  }
+  */
 
   /**
    * Creates a new snippet instance in the editor
@@ -203,12 +215,14 @@ export class SnippetsManager {
           const updatedSnippet = newDoc.sliceString(startPos, endPos);
           snippet.content = updatedSnippet;
 
-          console.log("Updated Snippet content", {
+          /* console.log("Updated Snippet content", {
             snippet_id : snippet.template_id,
             start_line,
             end_line,
             contentLength : updatedSnippet.length
+            
           })
+          */
         }
       });
     }
@@ -346,10 +360,11 @@ assignDecorations(view: EditorView): DecorationSet {
     }
   }
 
-  applyTextboxes(templateId: string, snippetId: string, line: number, charRange : number[], content: string, textboxId: number): DecorationSet {
-    console.log("in applyTextboxes function");
+  // TODO: refactor later to have less parameters
+  async applyTextboxes(templateId: string, snippetId: string, line: number, charRange : number[], content: string, textboxId: number){
       let targetView : EditorView | undefined;
       const snippet = this.snippetTracker.find(s => s.id === snippetId);
+
       if(snippet){
         for(const [view, cellId] of this.cellMap.entries()){
           if(cellId === snippet.cell_id){
@@ -358,20 +373,42 @@ assignDecorations(view: EditorView): DecorationSet {
           }
         } 
         if(targetView){
+          // update text in document
           const doc = targetView.state.doc;
           const targetLine = doc.line(line);
           const from = targetLine.from + charRange[0];
           const lineEnd = targetLine.from + targetLine.length;
           const to = Math.min(targetLine.from + charRange[1], lineEnd);
+
+          console.log("old document values: ", {
+              docLength: doc.length,
+              targetLine: targetLine,
+              from: from,
+              to: to
+            });
+
           console.log("from-to:", from, to);
 
-          setTimeout(() => {
-            // update text in document
-             targetView?.dispatch({changes: { from: from , to: to, insert: content}});
+          requestAnimationFrame(() => {
+            targetView!.dispatch({changes: {from, to, insert: content}, annotations: InternalUpdate.of(true)});
+          });
 
+          // apply textboxes after document updates
+          await new Promise(resolve => requestAnimationFrame(resolve));
+            const newDoc = targetView!.state.doc;
+            const newTargetLine = newDoc.line(line);
+            const newFrom = newTargetLine.from + charRange[0];
+            const newTo = newFrom + content.length;
+            console.log("updated document values: ", {
+              newDocLength: newDoc.length,
+              newTargetLine: newTargetLine,
+              newFrom: newFrom,
+              newTo: newTo
+            });
+          
             // remove old decorations
             const oldDeco = this.textboxMap.get(textboxId);
-            console.log("active textboxes size", this.activeTextboxes.size);
+            console.log("oldDeco: ", oldDeco);
             if(oldDeco){
               this.activeTextboxes = this.activeTextboxes.update({
                 filter: (from, to, value) => {
@@ -384,23 +421,18 @@ assignDecorations(view: EditorView): DecorationSet {
 
             // create new textbox decoration
             const newDeco = Decoration.replace({
-              widget: new TextboxWidget(content, from, to, textboxId),
+              widget: new TextboxWidget(content, newFrom, newTo, textboxId),
               side: 1,
               inclusive: false
-            }).range(from, from + content.length);
+            }).range(newFrom, newTo);
             this.activeTextboxes = this.activeTextboxes.update({
               add: [newDeco]
             });
-            this.textboxMap.set(textboxId, newDeco);
-
-        targetView?.dispatch({
-          /* effects: StateEffect.appendConfig.of(
-            EditorView.decorations.of(this.activeTextboxes))
-          */
-          effects: updateTextboxEffect.of(this.activeTextboxes)
+            this.textboxMap.set(textboxId, newDeco)
+            targetView?.dispatch({
+                effects: updateTextboxEffect.of(this.activeTextboxes)
           });
-      }, 0);
-    }
+      }
     return this.activeTextboxes; 
     }
   return Decoration.none;

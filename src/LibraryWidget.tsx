@@ -6,7 +6,7 @@ import {useState} from "react";
 import "../style/index.css";
 import "../style/base.css";
 import { copyIcon, editIcon, deleteIcon, caretDownIcon, caretRightIcon } from '@jupyterlab/ui-components';
-import { Template, Snippet, /* Textbox */ } from "./types";
+import { Template, Snippet, Textbox } from "./types";
 import { TemplatesManager } from './TemplatesManager';
 import { SnippetsManager } from './snippetManager';
 import { TextboxesManager } from './TextboxesManager';
@@ -40,7 +40,7 @@ function Library({
   activeTemplateHighlightIds: Set<string>,
   lastCreatedTemplateId?: string
 }) {
-  console.log("Library received templates:", templates);
+  // console.log("Library received templates:", templates);
   const [expandedTemplates, setExpandedTemplates] = useState<{[key: string]: boolean}>({});
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [newName, setNewName] = useState<string>("");
@@ -97,7 +97,7 @@ function Library({
   const handleEditStart = (template: Template) => {
     setEditingId(template.id); // enter editing mode
     setNewContent(template.content); // current content is prefilled
-    console.log("editing mode");
+    // console.log("editing mode");
   }
 
   const handleEditChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -114,7 +114,7 @@ function Library({
   }
 
   const parseTemplate = (content: string) => {
-    console.log("content passed into parseTemplate: ", content);
+    // console.log("content passed into parseTemplate: ", content);
     const parts = content.split(/({{.*?}})/g);
     console.log("parts ", parts);
     return parts.map(part => {
@@ -314,46 +314,68 @@ export class LibraryWidget extends ReactWidget {
 
   editTemplate = (id: string, newContent: string) => {
     this.templateManager.edit(id, newContent);
+    // find all placeholders ({{}})
+    const lines = newContent.split("\n");
+    let matches: {
+      line: number,
+      start: number,
+      end: number,
+      content: string
+    }[] = [];
 
-    const matches = [... newContent.matchAll(/{{\s*(.*?)\s*}}/g)];
+    lines.forEach((str, line) => {
+      const regex = /{{\s*(.*?)\s*}}/g;
+      let match: RegExpExecArray | null;
+      while((match = regex.exec(str)) !== null){
+        matches.push({
+          line: line,
+          start: match.index,
+          end: match.index + match[1].length,
+          content: match[1].trim(),
+        })
+      }
+
+    });
+    // filter through textbox tracker to find all textboxes in the template
     const filteredTextboxes = this.textboxesManager.textboxesTracker.filter(t => t.templateId === id && !t.snippetId);
+    let updatedTextboxes: {
+      textbox: Textbox,
+      relativeLine: number,
+      oldContent: string
+    }[] = [];
     if(filteredTextboxes.length != matches.length){
       console.warn("The number of textboxes in the template doesn't match the tracker")
     }
 
+    // sort so that the matches and textboxes are in the correct order
     filteredTextboxes.sort((a, b) => a.from - b.from);
-    matches.sort((a, b) => a.index! - b.index!);
-
+    matches.sort((a, b) => a.start - b.start);
+    // console.log("matches", matches);
     for(let i = 0; i < matches.length; i++){
       const match = matches[i];
-      const content = match[1];
-      const start = match.index!;
-      const end = start + content.length;
       const textbox = filteredTextboxes[i];
 
-      if(textbox){
-        textbox.from = start;
-        textbox.to = end;
-        textbox.content = content;
+      // if the content is different from the old textbox value -> update
+      if(textbox && textbox.content !== match.content){
+          const old = textbox.content;
+          textbox.from = match.start;
+          textbox.to = match.end;
+          textbox.content = match.content; 
+          updatedTextboxes.push({
+            textbox: textbox,
+            relativeLine: match.line,
+            oldContent: old
+          });
       }
     }
-    for(const textbox of filteredTextboxes){
-      let edited = this.textboxesManager.textboxesTracker.find(t => id === t.templateId && t.snippetId)
-      let relativePos = 0;
-      if(edited){
-        const snippetEnd = this.snippetsManager.snippetTracker.find(s => s.id === edited!.snippetId)!.end_line;
-        relativePos = snippetEnd - textbox.line;
-      }
-      else{
-        console.log("couldn't find existing textboxes in snippet")
-      }
-      console.log(relativePos);
-      this.textboxesManager.snippetTextboxDispatcher(id, textbox.id, relativePos);
-      console.log("called snippetTextboxDispatcher")
+    // if the textbox was updated -> create textboxes for each snippet instance except for the snippets that have a textbox already
+    for(const t of updatedTextboxes){
+      let relativePos = t.relativeLine;
+      this.textboxesManager.snippetTextboxDispatcher(id, t.textbox.id, relativePos, t.oldContent);
     }
 
     this.update();
-    console.log("updated textbox tracker", this.textboxesManager.textboxesTracker);
+    console.log("updated textbox tracker after editTemplate", this.textboxesManager.textboxesTracker);
   }
 
   toggleTemplateColor = (id: string) => {
@@ -367,7 +389,7 @@ export class LibraryWidget extends ReactWidget {
   }
 
   render() {
-    console.log("RENDERING LIBRARY WIDGET", this.templateManager.templates);
+    // console.log("RENDERING LIBRARY WIDGET", this.templateManager.templates);
     return <Library
       templates={this.templateManager.templates}
       snippets={this.snippetsManager.snippetTracker}

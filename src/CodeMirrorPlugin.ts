@@ -9,7 +9,7 @@ import {
   ViewUpdate,
   keymap
 } from '@codemirror/view';
-import { SnippetsManager, textboxStateField } from './snippetManager';
+import { SnippetsManager, textboxStateField, InternalUpdate } from './snippetManager';
 import { TextboxesManager } from './TextboxesManager';
 import { Snippet } from './types';import { defaultKeymap} from '@codemirror/commands';
 import { customKeymap } from './customkeyBinds';
@@ -235,6 +235,7 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
         this.view = update.view;
         // Update the current view reference
         currentView = update.view;
+        
         const cursorPos = update.state.selection.main.head;
         const cursorLine = update.state.doc.lineAt(cursorPos).number;
         let editorViewId = snippetsManager.cellMap.get(currentView);
@@ -245,25 +246,23 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
           // update snippets
           snippetsManager.update(update.view, update);
           this.decorations = snippetsManager.assignDecorations(update.view);
-        }
-        
-        update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
-          
-          // Detect when a snippet is updated
-          for(const snippet of editedSnippets){
-            textboxesManager.updateTextbox(snippet.id, update, this.view);
 
-            if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line){
-              console.log("the update was", inserted.toString());
-              if(currentView){
-                textboxesManager.diffCheck(snippet, cursorLine, currentView);
-              }
-              else{
-                console.warn("Editor view not found");
+          // only run diff check if it wasn't a textbox input update
+          update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
+            if(!update.transactions.some(tr => tr.annotation(InternalUpdate))){
+              for(const snippet of editedSnippets){
+                  textboxesManager.updateTextbox(snippet.id, update, this.view);
+                if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line){
+
+                  if(currentView){
+                    console.log("the update was", inserted.toString());
+                    textboxesManager.diffCheck(snippet, cursorLine, currentView);
+                  }
+                }
               }
             }
-          }
-        });
+          });
+        }
       }
     },
     {
