@@ -81,23 +81,23 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
   commands.addCommand("templates:create", {
     label: "Save Code Snippet",
     execute: async () => {
-      const snippet: string = window.getSelection()?.toString() || "";
-      if (snippet) {
-        const template = await libraryWidget.createTemplate(snippet);
-        
-        if (template) {
-          document.dispatchEvent(new CustomEvent("Save Code Snippet", {
-            detail: {
-              snippetText: snippet,
-              templateID: template.id
+        try {
+            const snippet: string = window.getSelection()?.toString() || "";
+            if (snippet) {
+              const template = await libraryWidget.createTemplate(snippet);
+          
+              if (template) {
+                document.dispatchEvent(new CustomEvent("Save Code Snippet", {
+                  detail: {
+                    snippetText: snippet,
+                    templateID: template.id
+                  }
+                }));
             }
-          }));
-          console.log("Event Listener Dispatched.");
         }
-        else {
+        } catch ( error : unknown ) {
           console.error("Template creation failed.")
         }
-      }
     },
   });
 
