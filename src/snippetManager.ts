@@ -59,7 +59,6 @@ export class SnippetsManager {
    * Initializes a new instance of the SnippetsManager
    */
   constructor( contentsManager : ContentsManager, templates : TemplatesManager){
-  constructor( contentsManager : ContentsManager, templates : TemplatesManager){
     this.snippetTracker = [];
     this.cellMap = new Map();
     this.cellCounter = 0;
@@ -220,11 +219,8 @@ export class SnippetsManager {
             snippet_id : snippet.template_id,
             start_line,
             end_line,
-            contentLength : updatedSnippet.length
-            
-            
+            contentLength : updatedSnippet.length     
           })
-          */
           */
         }
       });
