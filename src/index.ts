@@ -39,6 +39,7 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
   libraryWidget.id = "jupyterlab-librarywidget-sidebarRight";
   libraryWidget.title.iconClass = "jp-SideBar-tabIcon"; 
   libraryWidget.title.caption = "Library display of templates";
+  await libraryWidget.loadTemplates();
   
   /**
    * Event Listener for when a template is copied from the library.
@@ -220,7 +221,6 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
     rank: 1
   });
   
-  await libraryWidget.loadTemplates(); // load the templates before adding the LibraryWidget
   /** Registers Library Widget to the right sidebar. */
   app.shell.add(libraryWidget, "right", {rank: 300});
 
