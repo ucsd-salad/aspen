@@ -424,7 +424,7 @@ assignDecorations(view: EditorView): DecorationSet {
               this.activeTextboxes = this.activeTextboxes.update({
                 filter: (from, to, value) => {
                   const widget = value.spec.widget as TextboxWidget;
-                  return widget.id !== textboxId;
+                  return widget.id !== textboxId && !(from === newFrom && to === newTo);
                 }
               });
               console.log("old decoration set removed")

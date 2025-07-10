@@ -41,22 +41,20 @@ export class TextboxWidget extends WidgetType{
         input.style.fontWeight = "inherit";
         input.style.whiteSpace = "nowrap";
 
+        // input.setAttribute("contenteditable", "true");
+
         const resize = () => {
             input.style.width = input.value.length + 'ch';
         };
 
-        document.body.appendChild(input);
-
-        input.addEventListener("mousedown", e => e.stopPropagation());
-        input.addEventListener("keydown", e => e.stopPropagation());
-        input.addEventListener("keypress", e => e.stopPropagation());
-        input.addEventListener("keyup", e => e.stopPropagation());
+        // document.body.appendChild(input);
 
         /** 
          * Event listener to check when a textbox is edited
          *  - Resize the textbox and replace the value
          *  - Create and dispatch a custom event to update the textbox
         */ 
+
         input.addEventListener("input", e => {
             resize();
             const newValue = input.value;
@@ -65,7 +63,27 @@ export class TextboxWidget extends WidgetType{
             });
             document.dispatchEvent(event);
         });
+
+        // Prevent document from changing focus when textbox is created
+
+        document.addEventListener("focusin", (e) => {
+            if (document.activeElement !== input) {
+                input.focus();
+                input.selectionStart = input.selectionEnd = input.value.length;
+            }
+        });
         
+        requestAnimationFrame(() => {
+            input.click();
+            input.focus();
+            input.selectionStart = input.selectionEnd = input.value.length;
+        });
+        
+        input.addEventListener("mousedown", e => e.stopPropagation());
+        input.addEventListener("keydown", e =>  e.stopPropagation());
+        input.addEventListener("keypress", e => e.stopPropagation());
+        input.addEventListener("keyup", e => e.stopPropagation());
+
         resize();
         return input;
     }
@@ -136,7 +154,6 @@ export class TextboxesManager {
             }
         });
     }
-
     get(id: number): Textbox | undefined {
         return this.textboxesTracker.find(t => t.id === id);
     }
@@ -159,40 +176,60 @@ export class TextboxesManager {
      */
 
     templateTextboxDispatcher(template: Template, oldContent: string, line: number, position: number, snippet: Snippet, updated: string, view: EditorView){
+        console.log("old content", oldContent);
         const templateContent = this.templatesManager.getContent(template.id);
         let newContent = "";
-
         // Calculations to get the position of the diff relative to the line
-        const docLine = view.state.doc.lineAt(position);
-        const linePos = position - docLine.from;
-        // console.log("position & linePos", position, linePos);
+        const snippetStart = view.state.doc.line(snippet.start_line).from;
+        const absPos = snippetStart + position;
+        const docLine = view.state.doc.lineAt(absPos);
+        const linePos = absPos - docLine.from;
 
         if(templateContent){
             //checking if there is already a textbox at the position 
-            const targetTextbox = this.textboxesTracker.find(t => ((t.line === line) && (t.from <= position || t.to >= position) && (!t.snippetId)));
-            
+            const targetTextbox = this.textboxesTracker.find(t => (
+                (t.line === line) &&
+                (t.from <= position &&
+                t.to >= position) && 
+                (!t.snippetId)));
             // if there is -> update the values
             if(targetTextbox){
                 targetTextbox.from = position;
                 targetTextbox.from = position + oldContent.length;
+                return;
             }
             // otherwise -> create a new textbox
             else{
-                // create a template textbox (with the old content)
-                const tTextbox : Textbox = {
-                    id: this.generateTextboxId(), 
-                    content: oldContent,
-                    line: line,
-                    from: linePos,
-                    to: linePos + oldContent.length,
-                    templateId: template.id
+                let tTextbox: Textbox;
+                // if the diff was adding to/removing from a word
+                if(oldContent.length > 0){
+                    // create a template textbox (with the old content)
+                    tTextbox = {
+                        id: this.generateTextboxId(), 
+                        content: oldContent,
+                        line: line,
+                        from: linePos,
+                        to: linePos + oldContent.length,
+                        templateId: template.id
+                    }
+                    // this is kinda different from how we planned (because i think we wanted the textbox to be empty but this would affect the template content so i have this)
+                    newContent = templateContent.slice(0, position) + `{{${oldContent}}}` + template.content.slice(position + oldContent.length);
                 }
+                else{
+                    // create an empty template textbox
+                    tTextbox = {
+                        id: this.generateTextboxId(), 
+                        content: "",
+                        line: line,
+                        from: linePos,
+                        to: linePos,
+                        templateId: template.id
+                    }
+                    newContent = templateContent.slice(0, position - 1) + " {{}}" + template.content.slice(position - 1);
+                }
+
                 this.textboxesTracker.push(tTextbox);
-
-                // this is kinda different from how we planned (because i think we wanted the textbox to be empty but this would affect the template content so i have this)
-                newContent = templateContent.slice(0, position) + `{{${oldContent}}}` + template.content.slice(position + oldContent.length);
                 this.templatesManager.edit(template.id, newContent);
-
                 // create a snippet textbox (with the new content)
                 const sTextbox : Textbox = {
                     id: this.generateTextboxId(), 
@@ -294,14 +331,13 @@ export class TextboxesManager {
                 const diff = diffs[i];
                 if(diffs[i].added){
                     console.log(`${diffs[i].value} added at position ${p}`);
-                    // wordDiff is by token level so when characters are added to a word, it follows a removal of the initial word
+                    // when characters are added or removed from a word, diff outputs it as (deletion -> insertion)
                     if(i >= 1 && diffs[i - 1].removed){
                         this.templateTextboxDispatcher(template, diffs[i - 1].value, line, p, snippet, diff.value, view);
                     }
                     else{
-                        /*
-                        this.templateTextboxDispatcher(template, diff.value, line, p, snippet, diff.value, view);
-                        */
+                    // TODO: handle when characters are inserted (outside of a word)
+                        this.templateTextboxDispatcher(template, "", line, p, snippet, diff.value, view);
                     }
                 }
                 else if(diff.removed){
@@ -328,43 +364,42 @@ export class TextboxesManager {
     updateTextbox(snippetId: string, update: ViewUpdate, view: EditorView): void{
         const doc = view.state.doc;
         const textboxes = this.textboxesTracker.filter(t => t.snippetId === snippetId);
+        if(textboxes.length != 0){
+            /**
+             * FOR REFERENCE:
+             * fromA - from range edited from old doc
+             * toA - to range edited from old doc
+             * fromB - from range in new doc
+             * toB - to range in new doc
+             * inserted - text that was inserted
+             */
+            update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
+                const insertedLines = inserted.toString().split("\n").length - 1;
+                const removedLines = doc.lineAt(toA).number - doc.lineAt(fromA).number;
+                const updateFrom = doc.lineAt(fromA).number;
+                const updateTo = doc.lineAt(toA).number;
 
-        /**
-         * FOR REFERENCE:
-         * fromA - from range edited from old doc
-         * toA - to range edited from old doc
-         * fromB - from range in new doc
-         * toB - to range in new doc
-         * inserted - text that was inserted
-         */
-        update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
-            const insertedLines = inserted.toString().split("\n").length - 1;
-            const removedLines = doc.lineAt(toA).number - doc.lineAt(fromA).number;
-            const updateFrom = doc.lineAt(fromA).number;
-            const updateTo = doc.lineAt(toA).number;
-
-            for(const textbox of textboxes){
-                // case 1 -> lines inserted/removed before textbox
-                if(updateFrom < textbox.line){
-                    textbox.line += insertedLines - removedLines;
-                }
-                //case 2 -> edits in same line as textbox
-                else if(updateFrom <= textbox.line && updateTo >= textbox.line){
-                    const updateOffset = fromA - doc.line(textbox.line).from;
-                    // case 2.1 -> edit is before the textbox
-                    if(updateOffset < textbox.from){
-                        const delta = (toB - fromB) - (toA - fromA);
-                        console.log("the delta is: ", delta);
-                        textbox.from += delta;
-                        textbox.to += delta;
-                        // console.log("edit before the textbox, new from and to: ", textbox.from, textbox.to);
+                for(const textbox of textboxes){
+                    // case 1 -> lines inserted/removed before textbox
+                    if(updateFrom < textbox.line){
+                        textbox.line += insertedLines - removedLines;
+                    }
+                    //case 2 -> edits in same line as textbox
+                    else if(updateFrom <= textbox.line && updateTo >= textbox.line){
+                        console.log("edit is in same line as textbox");
+                        const updateOffset = fromA - doc.line(textbox.line).from;
+                        // case 2.1 -> edit is before the textbox
+                        if(updateOffset < textbox.from){
+                            const delta = inserted.length - (toA - fromA);
+                            console.log("the delta is: ", delta);
+                            textbox.from += delta;
+                            textbox.to += delta;
+                            // console.log("edit before the textbox, new from and to: ", textbox.from, textbox.to);
+                        }
                     }
                 }
-            }
-            console.log("updated textbox tracker: ", this.textboxesTracker);
-        });
-        setTimeout(() => {
-            // Reapply decorations (setTimeout to avoid codemirror crashes)
+                console.log("updated textbox tracker: ", this.textboxesTracker);
+            });
             for(const textbox of textboxes){
                 this.snippetsManager.applyTextboxes(
                     textbox.templateId,
@@ -375,7 +410,7 @@ export class TextboxesManager {
                     textbox.id
                 );
             }
-        }, 0);
+        }
     }
 }
 

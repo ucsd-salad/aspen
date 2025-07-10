@@ -97,7 +97,8 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
         // Dispatch textbox decorations
         setTimeout(() => {
           view.dispatch({
-            effects: StateEffect.appendConfig.of([textboxStateField])
+            effects: StateEffect.appendConfig.of([textboxStateField]),
+            scrollIntoView: false
           });
         }, 0);
         
