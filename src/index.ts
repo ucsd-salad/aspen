@@ -53,27 +53,7 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
   libraryWidget.id = "jupyterlab-librarywidget-sidebarRight";
   libraryWidget.title.iconClass = "jp-SideBar-tabIcon"; 
   libraryWidget.title.caption = "Library display of templates";
-  await libraryWidget.loadTemplates();
-
-  notebookTracker.widgetAdded.connect((_, notebookPanel) => {
-    notebookPanel.content.widgets.forEach(cell => {
-    addCellIdAttribute(cell);
-  });
-
-  notebookPanel.content.model?.cells.changed.connect((_, change) => {
-    if (change.type === 'add') {
-      change.newValues.forEach((_, i) => {
-        const cell = notebookPanel.content.widgets[change.newIndex + i];
-        addCellIdAttribute(cell);
-      });
-    }
-  });
-
-});
-
-
   
-
   /**
    * Event Listener for when a template is copied from the library.
    * Before getting saved to the clipboard, we want to attach a marker as well as its ID onto it in JSON format.
@@ -129,7 +109,6 @@ commands.addCommand("templates:create", {
       const range = selection.getRangeAt(0);
       const fragment = range.cloneContents();
 
-      // Create a temporary DOM wrapper to inspect classes
       const tempDiv = document.createElement("div");
       tempDiv.appendChild(fragment);
 
@@ -287,9 +266,8 @@ commands.addCommand('templates:unsync', {
     selector: '.jp-Notebook',
     rank: 1
   });
-
-
-
+  
+  await libraryWidget.loadTemplates(); // load the templates before adding the LibraryWidget
   /** Registers Library Widget to the right sidebar. */
   app.shell.add(libraryWidget, "right", {rank: 300});
 

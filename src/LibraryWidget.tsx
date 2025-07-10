@@ -372,6 +372,7 @@ export class LibraryWidget extends ReactWidget {
       console.error("Failed to delete templates - LibWidget call", error);
     }
   }
+  
 
   
   renameTemplate = async (id: string, newName: string) : Promise<void> => {
