@@ -10,9 +10,7 @@ import {ITemplate, ISnippet} from "./types";
 import {TemplatesManager} from "./TemplatesManager";
 import {SnippetsManager} from "./snippetManager";
 
-/**
- * React Library Component.
- */
+
 function Library({
   templates,
   snippets,
