@@ -282,7 +282,6 @@ commands.addCommand('templates:unsync', {
     rank: 1
   });
   
-  await libraryWidget.loadTemplates(); // load the templates before adding the LibraryWidget
   /** Registers Library Widget to the right sidebar. */
   app.shell.add(libraryWidget, "right", {rank: 300});
 
