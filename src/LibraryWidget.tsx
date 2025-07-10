@@ -7,6 +7,7 @@ import "../style/index.css";
 import "../style/base.css";
 import {copyIcon, editIcon, deleteIcon, caretDownIcon, caretRightIcon} from "@jupyterlab/ui-components";
 import {ITemplate, ISnippet} from "./types";
+import {ITemplate, ISnippet} from "./types";
 import {TemplatesManager} from "./TemplatesManager";
 import {SnippetsManager} from "./snippetManager";
 
