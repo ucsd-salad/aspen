@@ -60,7 +60,6 @@ export class TemplatesManager {
         format: "text",
         content: JSON.stringify(template,null,2)
       });
-      console.log(`Saved ${template.name} to file successfully.`);
       return template;
     }
     catch (error) {
