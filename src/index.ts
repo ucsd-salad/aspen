@@ -113,7 +113,6 @@ commands.addCommand("templates:create", {
     try {
       const selection = window.getSelection();
       if (!selection || selection.isCollapsed) {
-        console.warn("No text selected.");
         return;
       }
 
