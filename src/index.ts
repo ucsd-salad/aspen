@@ -48,6 +48,7 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
   libraryWidget.id = "jupyterlab-librarywidget-sidebarRight";
   libraryWidget.title.iconClass = "jp-SideBar-tabIcon"; 
   libraryWidget.title.caption = "Library display of templates";
+  await libraryWidget.loadTemplates();
 
   notebookTracker.widgetAdded.connect((_, notebookPanel) => {
     notebookPanel.content.widgets.forEach(cell => {
@@ -105,22 +106,23 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
   commands.addCommand("templates:create", {
     label: "Save Code Snippet",
     execute: async () => {
-      const snippet: string = window.getSelection()?.toString() || "";
-      if (snippet) {
-        const template = await libraryWidget.createTemplate(snippet);
-        
-        if (template) {
-          document.dispatchEvent(new CustomEvent("Save Code Snippet", {
-            detail: {
-              snippetText: snippet,
-              templateID: template.id
+        try {
+            const snippet: string = window.getSelection()?.toString() || "";
+            if (snippet) {
+              const template = await libraryWidget.createTemplate(snippet);
+          
+              if (template) {
+                document.dispatchEvent(new CustomEvent("Save Code Snippet", {
+                  detail: {
+                    snippetText: snippet,
+                    templateID: template.id
+                  }
+                }));
             }
-          }));
         }
-        else {
+        } catch ( error : unknown ) {
           console.error("Template creation failed.")
         }
-      }
     },
   });
 
@@ -231,7 +233,6 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
   });
 
   
-  await libraryWidget.loadTemplates(); // load the templates before adding the LibraryWidget
   /** Registers Library Widget to the right sidebar. */
   app.shell.add(libraryWidget, "right", {rank: 300});
 
