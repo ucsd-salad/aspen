@@ -18,13 +18,6 @@ export type FormattedContent = {
   templateContent : string,
 }
 
-/**
- * TODO: possibly move updates into the REACT component itself....
- * pass in templatesManager / snippetsManager into component...
- * useEffect for state updates
- * edge case : handle array updates outside of component, implement Signaling possibly
- */
-
 
 function Library({
   templates,
@@ -379,6 +372,7 @@ export class LibraryWidget extends ReactWidget {
       console.error("Failed to delete templates - LibWidget call", error);
     }
   }
+  
 
   
   renameTemplate = async (id: string, newName: string) : Promise<void> => {
