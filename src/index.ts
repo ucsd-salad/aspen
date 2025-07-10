@@ -39,6 +39,7 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
   libraryWidget.id = "jupyterlab-librarywidget-sidebarRight";
   libraryWidget.title.iconClass = "jp-SideBar-tabIcon"; 
   libraryWidget.title.caption = "Library display of templates";
+  await libraryWidget.loadTemplates();
   
   /**
    * Event Listener for when a template is copied from the library.
@@ -78,47 +79,62 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
   /**
    * Adding command that allows their highlighted code to be saved as a template.
    */
-  commands.addCommand("templates:create", {
-    label: "Save Code Snippet",
-    execute: async () => {
-      const snippet = window.getSelection();
-      //const content = window.getSelection();
-        if (snippet?.rangeCount === 0 || !snippet) {
+commands.addCommand("templates:create", {
+  label: "Save Code Snippet",
+  execute: async () => {
+    try {
+      const selection = window.getSelection();
+      if (!selection || selection.isCollapsed) {
+        console.warn("No text selected.");
         return;
       }
-        const range = snippet.getRangeAt(0);
-        const fragment = range.cloneContents(); // DOM fragment of the selection, making a deep copy of DOM so we don't directly edit the base DOM
 
-      // Create a temporary wrapper to check for class names, acts as a temporary "mini-DOM" where we can make edits
-        const tempDiv = document.createElement('div');
-        tempDiv.appendChild(fragment);
+      const range = selection.getRangeAt(0);
+      const fragment = range.cloneContents();
 
-        const startCheck = tempDiv.querySelector('.snippet-start-line');
-        const endCheck = tempDiv.querySelector('.snippet-end-line'); 
+      // Create a temporary DOM wrapper to inspect classes
+      const tempDiv = document.createElement("div");
+      tempDiv.appendChild(fragment);
 
-        const overlapsExisting = snippetsManager.snippetTracker.some(snippet => {
-          return startCheck || endCheck ;
-        });
+      const startMarker = tempDiv.querySelector(".snippet-start-line");
+      const endMarker = tempDiv.querySelector(".snippet-end-line");
 
-      if (snippet && !overlapsExisting){
-        const template = await libraryWidget.createTemplate(snippet.toString() || '');
-        
-        if (template) {
-          document.dispatchEvent(new CustomEvent("Save Code Snippet", {
-            detail: {
-              snippetText: snippet,
-              templateID: template.id
-            }
-          }));
+      // Example overlap logic — you'll need to adjust this for your snippet structure
+      const overlapsExisting = snippetsManager.snippetTracker.some(existing => {
+        return startMarker || endMarker; // replace with real overlap logic!
+      });
 
-        }
-        else {
-          console.error("Template creation failed.")
-        }
-
+      if (overlapsExisting) {
+        console.warn("Selection overlaps an existing snippet. Skipping.");
+        return;
       }
-    },
-  });
+
+      const snippetText = selection.toString().trim();
+      if (!snippetText) {
+        console.warn("Empty selection.");
+        return;
+      }
+
+      const template = await libraryWidget.createTemplate(snippetText);
+      if (!template) {
+        console.error("Failed to create template.");
+        return;
+      }
+
+      document.dispatchEvent(
+        new CustomEvent("Save Code Snippet", {
+          detail: {
+            snippetText,
+            templateID: template.id
+          }
+        })
+      );
+
+    } catch (error: unknown) {
+      console.error("Template creation failed:", error);
+    }
+  }
+});
 
   commands.addCommand("templates:push", {
     label: "Push Changes To Template",
@@ -277,7 +293,6 @@ commands.addCommand('templates:unsync', {
     rank: 1
   });
   
-  await libraryWidget.loadTemplates(); // load the templates before adding the LibraryWidget
   /** Registers Library Widget to the right sidebar. */
   app.shell.add(libraryWidget, "right", {rank: 300});
 
