@@ -65,13 +65,17 @@ export class TextboxWidget extends WidgetType{
         });
 
         // Prevent document from changing focus when textbox is created
+        // NOTE: this kinda overwhelms the call stack ^^;
+        // TODO: create focus handler and clean up focusin event listener when no longer needed
+        
+        const focusHandler = (e: FocusEvent) => {
+            if (!(e.target instanceof Node)) return;
+            if (e.target !== input || document.activeElement === input) return;
+            input.focus();
+            input.selectionStart = input.selectionEnd = input.value.length;
+        };
 
-        document.addEventListener("focusin", (e) => {
-            if (document.activeElement !== input) {
-                input.focus();
-                input.selectionStart = input.selectionEnd = input.value.length;
-            }
-        });
+        document.addEventListener("focusin", focusHandler);
         
         requestAnimationFrame(() => {
             input.click();
@@ -80,8 +84,8 @@ export class TextboxWidget extends WidgetType{
         });
         
         input.addEventListener("mousedown", e => e.stopPropagation());
-        input.addEventListener("keydown", e =>  e.stopPropagation());
         input.addEventListener("keypress", e => e.stopPropagation());
+        input.addEventListener("keydown", e => e.stopPropagation());
         input.addEventListener("keyup", e => e.stopPropagation());
 
         resize();
@@ -241,6 +245,7 @@ export class TextboxesManager {
                     snippetId: snippet.id
                 }
                 this.textboxesTracker.push(sTextbox);
+                console.log("updated: ", updated);
                 this.snippetsManager.applyTextboxes(template.id, snippet.id, line, [sTextbox.from, sTextbox.to], sTextbox.content, sTextbox.id);
             }
         }
@@ -329,20 +334,22 @@ export class TextboxesManager {
             // parse through snippet content until diff is found -> get position of diff -> add textbox
             for(let i = 0; i < diffs.length; i++){
                 const diff = diffs[i];
-                if(diffs[i].added){
-                    console.log(`${diffs[i].value} added at position ${p}`);
-                    // when characters are added or removed from a word, diff outputs it as (deletion -> insertion)
-                    if(i >= 1 && diffs[i - 1].removed){
-                        this.templateTextboxDispatcher(template, diffs[i - 1].value, line, p, snippet, diff.value, view);
+                // when characters are added or removed from a word, diff outputs it as (deletion -> insertion)
+                if(diff.removed){
+                    if(i + 1 < diffs.length && diffs[i + 1].added){
+                        console.log(`${diffs[i + 1].value} added at position ${p}`);
+                        this.templateTextboxDispatcher(template, diff.value, line, p, snippet, diffs[i + 1].value, view);
+                        i++;
                     }
                     else{
-                    // TODO: handle when characters are inserted (outside of a word)
+                        console.log(`${diff.value} removed at position ${p}`);
                         this.templateTextboxDispatcher(template, "", line, p, snippet, diff.value, view);
                     }
                 }
-                else if(diff.removed){
-                    // TODO: handle deletion case (issue #23)
-                    console.log(`${diffs[i].value} removed at position ${p}`);
+                else if(diff.added){
+                    console.log(`${diff.value} added at position ${p}`);
+                     this.templateTextboxDispatcher(template, "", line, p, snippet, diff.value, view);
+                    return;
                 }
                 else{
                     p += diff.value.length;
