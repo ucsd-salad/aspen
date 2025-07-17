@@ -10,6 +10,7 @@ import { Template, Snippet, Textbox } from "./types";
 import { TemplatesManager } from './TemplatesManager';
 import { SnippetsManager } from './snippetManager';
 import { TextboxesManager } from './TextboxesManager';
+import { Synchronization } from "./Synchronization";
 
 /**
  * TODO: possibly move updates into the REACT component itself....
@@ -27,6 +28,7 @@ function Library({
   deleteTemplate,
   renameTemplate,
   editTemplate,
+  syncTemplate,
   toggleTemplateColor,
   activeTemplateHighlightIds,
   lastCreatedTemplateId
@@ -36,6 +38,7 @@ function Library({
   deleteTemplate: (id: string, name: string) => void,
   renameTemplate: (id: string, name: string) => void,
   editTemplate: (id: string, name: string) => void,
+  syncTemplate: (id: string, newContent : string) => void,
   toggleTemplateColor: (id: string) => void,
   activeTemplateHighlightIds: Set<string>,
   lastCreatedTemplateId?: string
@@ -95,22 +98,27 @@ function Library({
   }
 
   const handleEditStart = (template: Template) => {
+    console.log("inside handleEditStart")
     setEditingId(template.id); // enter editing mode
     setNewContent(template.content); // current content is prefilled
     // console.log("editing mode");
   }
 
   const handleEditChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
+    console.log("Inside handleEdit change")
     const textarea = event.target;
     setNewContent(textarea.value);
     textarea.style.height = "auto";
   }
 
   const handleEditConfirm = (id: string) => {
+    console.log("finally confirming edit.... gdtting out of Edit Mode!")
     if (newContent.trim() !== "") {
       editTemplate(id, newContent.trim());
+      syncTemplate(id, newContent)
     }
     setEditingId(null); // exit editing mode
+    console.log("New content captured: ", newContent)
   }
 
   // Function to parse template into plain text and textboxes
@@ -232,7 +240,7 @@ function Library({
                   }}
               >
               
-                {editingId === template.id ? (
+                {editingId === template.id ?  (
                   <textarea
                     className="edit-content-textarea"
                     value={newContent}
@@ -287,9 +295,10 @@ export class LibraryWidget extends ReactWidget {
   templateManager: TemplatesManager;
   snippetsManager: SnippetsManager;
   textboxesManager : TextboxesManager;
+  synchronizeManager? : Synchronization;
   lastCreatedTemplateId?: string;
 
-  constructor(templatesManager: TemplatesManager, snippetsManager: SnippetsManager, textboxesManager: TextboxesManager) {
+  constructor(templatesManager: TemplatesManager, snippetsManager: SnippetsManager, textboxesManager: TextboxesManager ) {
     super();
     this.addClass("jp-LibraryWidget");
     this.templateManager = templatesManager;
@@ -398,6 +407,16 @@ export class LibraryWidget extends ReactWidget {
     this.update();
   }
 
+  syncTemplate =  (id : string, newContent : string) : void => {
+    this.synchronizeManager?.syncFromTemplate(id, newContent)
+  }
+
+  // created a setter function since there was a deadlock in init in index
+  setSynchronization ( synchronization : Synchronization) {
+    this.synchronizeManager = synchronization
+  }
+  
+
   render() {
     // console.log("RENDERING LIBRARY WIDGET", this.templateManager.templates);
     return <Library
@@ -406,6 +425,7 @@ export class LibraryWidget extends ReactWidget {
       deleteTemplate={this.deleteTemplate}
       renameTemplate={this.renameTemplate}
       editTemplate={this.editTemplate}
+      syncTemplate={this.syncTemplate}
       toggleTemplateColor={this.toggleTemplateColor}
       activeTemplateHighlightIds={this.templateManager.activeTemplateHighlightIds}
       lastCreatedTemplateId={this.lastCreatedTemplateId}

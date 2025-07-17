@@ -9,20 +9,24 @@ export class Synchronization {
     private snippetsManager : SnippetsManager
     private libraryWidget : LibraryWidget
 
-    constructor ( templatesManagerInstance : TemplatesManager, snippetsManagerInstance : SnippetsManager, libraryWidgetInstance : LibraryWidget){
+    constructor (templatesManagerInstance : TemplatesManager, snippetsManagerInstance : SnippetsManager, libraryWidgetInstance : LibraryWidget){
         this.templatesManager = templatesManagerInstance;
         this.snippetsManager = snippetsManagerInstance;
         this.libraryWidget = libraryWidgetInstance
     }
 
-    /**
-     * Function that is called everytime an edit to a snippet instance is made.  called within the code mirror plugin.
-     * NOTE. I NEED TO GET JSDIFF INSTALLED CORRECTLY BEFORE WORKING ON THIS
-     */
-    jsDiff(){
-        return 0;
-    }
     
+    syncFromTemplate(id : string, newContent : string ) : void {
+        try {
+            
+            // detect if a textbox was edited
+            // if so, we need to call an edited version of editAll()
+            // if no textbox was edited, call the version of editAll() which will just regularly apply the content of the template
+        } catch ( error : unknown ) {
+            console.error("Failed to sync templates, error thrown ", error);
+            return;
+        }
+    }
 
     /**
      * 2 cases to consider: user makes changes to template and synchs, user makes changes to instance and synchs
