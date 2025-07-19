@@ -126,7 +126,7 @@ export class SnippetsManager {
       end_line: endLine,
       template_id: templateID
     }
-    console.log("Snippet object being created: ", snippet);
+    // console.log("Snippet object being created: ", snippet);
     this.snippetTracker.push(snippet);
   }
 
@@ -369,7 +369,7 @@ assignDecorations(view: EditorView): DecorationSet {
      */
 
   // TODO: refactor later to have less parameters and to possibly not be async anymore
-  async applyTextboxes(templateId: string, snippetId: string, line: number, charRange : number[], content: string, textboxId: number){
+  async applyTextboxes(snippetId: string, line: number, charRange : number[], content: string, textboxId: number){
       let targetView : EditorView | undefined;
       const snippet = this.snippetTracker.find(s => s.id === snippetId);
 
@@ -383,7 +383,7 @@ assignDecorations(view: EditorView): DecorationSet {
         if(targetView){
           // calculations for decoration range
           const doc = targetView.state.doc;
-          const targetLine = doc.line(line);
+          const targetLine = doc.line(snippet.start_line + line);
           const from = targetLine.from + charRange[0];
           const lineEnd = targetLine.from + targetLine.length;
           const to = Math.min(targetLine.from + charRange[1], lineEnd);
@@ -406,9 +406,14 @@ assignDecorations(view: EditorView): DecorationSet {
           await new Promise(resolve => requestAnimationFrame(resolve));
             // new range calculations (to reflect document changes)
             const newDoc = targetView!.state.doc;
-            const newTargetLine = newDoc.line(line);
+            const newTargetLine = newDoc.line(snippet.start_line + line);
             const newFrom = newTargetLine.from + charRange[0];
-            const newTo = newFrom + content.length;
+            let newTo = newFrom + content.length;
+            /*
+            if(content.length == 0){
+              newTo += 1;
+            }
+            */
 
             console.log("updated document values: ", {
               newDocLength: newDoc.length,
@@ -424,7 +429,7 @@ assignDecorations(view: EditorView): DecorationSet {
               this.activeTextboxes = this.activeTextboxes.update({
                 filter: (from, to, value) => {
                   const widget = value.spec.widget as TextboxWidget;
-                  return widget.id !== textboxId && !(from === newFrom && to === newTo);
+                  return widget.id !== textboxId;
                 }
               });
               console.log("old decoration set removed")
@@ -432,7 +437,7 @@ assignDecorations(view: EditorView): DecorationSet {
             
             // create new textbox decoration
             const newDeco = Decoration.replace({
-              widget: new TextboxWidget(content, newFrom, newTo, textboxId),
+              widget: new TextboxWidget(content, newFrom, newTo, textboxId, snippet),
               side: 1,
               inclusive: false
             }).range(newFrom, newTo);
@@ -440,6 +445,7 @@ assignDecorations(view: EditorView): DecorationSet {
               add: [newDeco]
             });
             this.textboxMap.set(textboxId, newDeco)
+            console.log("textbox map: ", this.textboxMap);
             targetView?.dispatch({
                 effects: updateTextboxEffect.of(this.activeTextboxes)
           });
