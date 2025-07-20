@@ -388,6 +388,7 @@ assignDecorations(view: EditorView): DecorationSet {
           const lineEnd = targetLine.from + targetLine.length;
           const to = Math.min(targetLine.from + charRange[1], lineEnd);
 
+          /*
           console.log("old document values: ", {
               docLength: doc.length,
               targetLine: targetLine,
@@ -396,7 +397,8 @@ assignDecorations(view: EditorView): DecorationSet {
             });
 
           console.log("from-to:", from, to);
-
+          */
+         
           // update document with new content
           requestAnimationFrame(() => {
             targetView!.dispatch({changes: {from, to, insert: content}, annotations: InternalUpdate.of(true)});
@@ -414,17 +416,16 @@ assignDecorations(view: EditorView): DecorationSet {
               newTo += 1;
             }
             */
-
+           /*
             console.log("updated document values: ", {
               newDocLength: newDoc.length,
               newTargetLine: newTargetLine,
               newFrom: newFrom,
               newTo: newTo
             });
-          
+          */
             // remove old decorations from textbox map and decoration set
             const oldDeco = this.textboxMap.get(textboxId);
-            console.log("oldDeco: ", oldDeco);
             if(oldDeco){
               this.activeTextboxes = this.activeTextboxes.update({
                 filter: (from, to, value) => {
@@ -432,7 +433,6 @@ assignDecorations(view: EditorView): DecorationSet {
                   return widget.id !== textboxId;
                 }
               });
-              console.log("old decoration set removed")
             }
             
             // create new textbox decoration
@@ -445,7 +445,6 @@ assignDecorations(view: EditorView): DecorationSet {
               add: [newDeco]
             });
             this.textboxMap.set(textboxId, newDeco)
-            console.log("textbox map: ", this.textboxMap);
             targetView?.dispatch({
                 effects: updateTextboxEffect.of(this.activeTextboxes)
           });

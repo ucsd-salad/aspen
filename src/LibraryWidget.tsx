@@ -116,9 +116,8 @@ function Library({
   // Function to parse template into plain text and textboxes
   // Enables react to render textboxes in library
   const parseTemplate = (content: string) => {
-    console.log("content passed into parseTemplate: ", content);
     const parts = content.split(/({{.*?}})/g);
-    console.log("parts ", parts);
+    // console.log("parts ", parts);
     return parts.map(part => {
       if(part.startsWith('{{') && part.endsWith('}}')){
         return{

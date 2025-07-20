@@ -144,7 +144,7 @@ export class TextboxesManager {
 
 
     checkTextboxExists(template: Template, line: number, position: number, content: string): Textbox | undefined{
-        const templateTextboxes = template.textboxes.filter(t => !t.snippetId);
+        const templateTextboxes = template.textboxes;
         for(const t of templateTextboxes){
             if(t.line === line){
                 if(t.from <= position && t.to >= position + content.length){
@@ -159,7 +159,6 @@ export class TextboxesManager {
     checkNeighboring(): boolean{
         return true
     }
-
 
     addPlaceholders(template: Template, changes: {content: string, line: number, position: number}[]): string{
         console.log("placeholders to be added: ", changes);
@@ -182,22 +181,8 @@ export class TextboxesManager {
             }
             lines[i] = line;
         }
-        console.log("addPlaceholders value: ", lines.join('\n'));
         return lines.join('\n');
     }
-
-    /**
-     * templateTextboxDispatcher:
-     * Method responsible for:
-     *  - Updating the template content with placeholders ({{}}) where diffs are detected
-     *  - Creating a template textbox at the given position and checking that a textbox doesn't already exist at that position
-     *      - The content of this textbox is the initial text (before diff) 
-     *  - Creating a snippet textbox at the given position with the updated content
-     *  - Updating the textboxesTracker accordinly
-     * 
-     * This method is called in: this.diffCheck
-     */
-
 
     templateTextboxDispatcher(template: Template, line: number, position: number, content: string){
         const textbox = {
@@ -235,15 +220,6 @@ export class TextboxesManager {
         template!.textboxes.push(textbox);
         this.snippetsManager.applyTextboxes(snippet.id, line, [textbox.from, textbox.to], content, textbox.id);
     }
-
-    /**
-     * diffCheck:
-     * Method responsible for:
-     *  - Running diffWords with a snippet that was edited and its linked template and getting the diff
-     *  - Dispatching textboxes in the template and edited snippet (through templateTextboxDispatcher)
-     * 
-     * This method is called in: update (CodeMirrorPlugin.ts)
-     */
 
     diffCheck(snippet: Snippet, line: number, view: EditorView): void{
         const template = this.templatesManager.get(snippet.template_id);
@@ -305,7 +281,6 @@ export class TextboxesManager {
                 }
                 else if(diff.added){
                     console.log(`${diff.value} added at position ${sp}`);
-                    console.log("j value", j);
                     if(!this.checkTextboxExists(template!, i, sp, diff.value)){
                         this.templateTextboxDispatcher(template!, i, tp, "");
                         this.snippetTextboxDispatcher(snippet, diff.value, i, sp, view);
@@ -328,15 +303,6 @@ export class TextboxesManager {
         console.log("textbox tracker: ", template!.textboxes);
         this.templatesManager.edit(template!.id, newTemplateContent);
     }
-
-    /**
-     * updateTextbox:
-     * Method responsible for:
-     *  - Updating the positions of the textboxes each time the document changes
-     *  - Reapplying textbox decorations accordingly
-     * 
-     * This method is called in: update (CodeMirrorPlugin.ts)
-     */
 
     updateTextbox(snippet: Snippet, update: ViewUpdate, view: EditorView): void{
         const doc = view.state.doc;
@@ -377,7 +343,6 @@ export class TextboxesManager {
                         // textbox.line += insertedLines - removedLines;
                     }
                 }
-
             });
             console.log("new textbox tracker: ", template!.textboxes);
             for(const textbox of textboxes){
