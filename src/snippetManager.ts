@@ -451,6 +451,7 @@ assignDecorations(view: EditorView): DecorationSet {
   } 
 
   removeTextboxDeco(id: number, snippet: Snippet){
+    const textboxes = this.templatesManager.get(snippet.template_id)!.textboxes;
     let targetView;
     for(const [view, cellId] of this.cellMap.entries()){
       if(cellId === snippet.cell_id){
@@ -463,11 +464,25 @@ assignDecorations(view: EditorView): DecorationSet {
     if(deco){
       this.activeTextboxes = this.activeTextboxes.update({
         filter: (from, to, value) => {
-        const widget = value.spec.widget as TextboxWidget;
-        return widget.id !== id;
+          const widget = value.spec.widget as TextboxWidget;
+          return widget.id !== id;
         }
       });
       this.textboxMap.delete(id);
+
+      // remove decorations with no active ids
+      this.textboxMap.forEach((deco, id) => {
+        if(!(textboxes.find(t => t.id === id))){
+          this.textboxMap.delete(id);
+          this.activeTextboxes = this.activeTextboxes.update({
+            filter: (from, to, value) => {
+              const widget = value.spec.widget as TextboxWidget;
+              return widget.id !== id;
+            }
+          });
+        }
+      });
+
       targetView?.dispatch({
         effects: updateTextboxEffect.of(this.activeTextboxes)
       });

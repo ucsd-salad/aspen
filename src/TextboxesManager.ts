@@ -155,8 +155,9 @@ export class TextboxesManager {
         return;
     }
 
-    checkNeighboring(template: Template): number[][]{
-        const textboxes = template.textboxes.filter(t => t.snippetId);
+    checkNeighboring(snippet: Snippet): number[][]{
+        const template = this.templatesManager.get(snippet.template_id);
+        const textboxes = template!.textboxes.filter(t => (t.snippetId === snippet.id));
         const lineMap = new Map<number,{from: number, to: number, id: number}[]>();
         const toMerge: number[][] = [];
         for(const t of textboxes){
@@ -177,7 +178,6 @@ export class TextboxesManager {
             }
 
             lineTextboxes.sort((a, b) => a.from - b.from);
-            console.log("lineTextboxes", lineTextboxes);
             for(let i = 0; i < lineTextboxes.length - 1; i++){
                 const curr = lineTextboxes[i];
                 const next = lineTextboxes[i + 1];
@@ -281,25 +281,26 @@ export class TextboxesManager {
         for(const snippet of snippets){
             let textbox = {
                 id: this.generateTextboxId(),
-                content: oldContent,
+                content: newContent,
                 line: line,
                 from: position,
-                to: position + oldContent.length,
+                to: position + newContent.length,
                 templateId: snippet.template_id,
                 snippetId: snippet.id
             };
             if(snippet.id === editedSnippet.id){
-                textbox.content = newContent;
-                textbox.to = position + newContent.length;
+                template!.textboxes.push(textbox);
                 await this.snippetsManager.applyTextboxes(snippet.id, line, [textbox.from, textbox.to], newContent, textbox.id);
+                const toMerge = this.checkNeighboring(editedSnippet);
+                if(toMerge.length > 0){
+                    this.merge(template, toMerge);
+                }
             }
             else{
+                textbox.content = oldContent;
+                textbox.to = position + oldContent.length;
+                template!.textboxes.push(textbox);
                 await this.snippetsManager.applyTextboxes(snippet.id, line, [textbox.from, textbox.to], oldContent, textbox.id, true);
-            }
-            template!.textboxes.push(textbox);
-            const toMerge = this.checkNeighboring(template);
-            if(toMerge.length > 0){
-                this.merge(template, toMerge);
             }
         }
     }
