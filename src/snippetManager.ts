@@ -450,6 +450,30 @@ assignDecorations(view: EditorView): DecorationSet {
   return Decoration.none;
   } 
 
+  removeTextboxDeco(id: number, snippet: Snippet){
+    let targetView;
+    for(const [view, cellId] of this.cellMap.entries()){
+      if(cellId === snippet.cell_id){
+        targetView = view;
+        break;
+      }
+    }
+
+    const deco = this.textboxMap.get(id);
+    if(deco){
+      this.activeTextboxes = this.activeTextboxes.update({
+        filter: (from, to, value) => {
+        const widget = value.spec.widget as TextboxWidget;
+        return widget.id !== id;
+        }
+      });
+      this.textboxMap.delete(id);
+      targetView?.dispatch({
+        effects: updateTextboxEffect.of(this.activeTextboxes)
+      });
+    }
+  }
+
   getSnippets(templateId: string) : Snippet[]{
     let snippets = [];
     for(const snippet of this.snippetTracker){

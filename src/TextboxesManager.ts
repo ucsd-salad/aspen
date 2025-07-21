@@ -142,7 +142,6 @@ export class TextboxesManager {
         return id;
     }
 
-
     checkTextboxExists(template: Template, line: number, position: number, content: string): Textbox | undefined{
         const templateTextboxes = template.textboxes;
         for(const t of templateTextboxes){
@@ -156,18 +155,72 @@ export class TextboxesManager {
         return;
     }
 
-    checkNeighboring(): boolean{
-        return true
+    checkNeighboring(template: Template): number[][]{
+        const textboxes = template.textboxes.filter(t => t.snippetId);
+        const lineMap = new Map<number,{from: number, to: number, id: number}[]>();
+        const toMerge: number[][] = [];
+        for(const t of textboxes){
+            if(!(lineMap.has(t.line))){
+                lineMap.set(t.line, []);
+            }
+            lineMap.get(t.line)!.push({
+                from: t.from,
+                to: t.to,
+                id: t.id
+            });
+        }
+
+        for(const line of lineMap.keys()){
+            const lineTextboxes = lineMap.get(line);
+            if (!lineTextboxes || lineTextboxes.length < 2){
+                continue;
+            }
+
+            lineTextboxes.sort((a, b) => a.from - b.from);
+            console.log("lineTextboxes", lineTextboxes);
+            for(let i = 0; i < lineTextboxes.length - 1; i++){
+                const curr = lineTextboxes[i];
+                const next = lineTextboxes[i + 1];
+                if(next.from <= curr.to){
+                    toMerge.push([curr.id, next.id]);
+                }
+            }
+        }
+        console.log("toMerge: ", toMerge);
+        return toMerge;
     }
 
+    merge(template: Template, ids: number[][]){
+        const textboxes = template.textboxes;
+        for(const pair of ids){
+            const t1 = textboxes.find(t => t.id === pair[0]);
+            const t2 = textboxes.find(t => t.id === pair[1]);
+            const snippet = this.snippetsManager.snippetTracker.find(s => s.id === t1!.snippetId);
+            
+            let newTextboxes;
+            if(t2!.to >= t1!.to){
+                newTextboxes = textboxes.filter(t => (t.id !== t1!.id) && (t.id !== t2!.id - 1));
+                this.snippetsManager.removeTextboxDeco(t1!.id, snippet!);
+            }
+            else{
+                newTextboxes = textboxes.filter(t => (t.id !== t2!.id) && (t.id !== t1!.id - 1));
+                this.snippetsManager.removeTextboxDeco(t2!.id, snippet!);
+            }
+            template.textboxes = newTextboxes;
+            console.log("template textboxes: ", template.textboxes);
+        }
+    }
+
+   
     addPlaceholders(template: Template, changes: {content: string, line: number, position: number}[]): string{
         const templateContent = template.content.split("\n");
         const regex = /{{\s*(.*?)\s*}}/g;
+        let offset = 0;
         templateContent.forEach((str, line) => {
             let match: RegExpExecArray | null;
             while((match = regex.exec(str)) !== null){
                 const mContent = match[1].trim();
-                const mPosition = match.index;
+                const mPosition = match.index - offset;
                 if(!(changes.find(c => c.line === line && c.position === mPosition))){
                     changes.push({
                         content: mContent,
@@ -175,9 +228,9 @@ export class TextboxesManager {
                         position: mPosition
                     });
                 }
+                offset += 4;
             }
         });
-
         console.log("placeholders to be added: ", changes);
         const content = this.templatesManager.getContent(template.id);
         const lines = content.split('\n');
@@ -244,6 +297,10 @@ export class TextboxesManager {
                 await this.snippetsManager.applyTextboxes(snippet.id, line, [textbox.from, textbox.to], oldContent, textbox.id, true);
             }
             template!.textboxes.push(textbox);
+            const toMerge = this.checkNeighboring(template);
+            if(toMerge.length > 0){
+                this.merge(template, toMerge);
+            }
         }
     }
 
@@ -383,4 +440,3 @@ export class TextboxesManager {
         }
     }
 }
-
