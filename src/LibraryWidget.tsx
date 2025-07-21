@@ -134,7 +134,7 @@ function Library({
 
               <div className="template-buttons">
                 <button 
-                  className={`template-toggle ${activeTemplateHighlightIds.has(template.id) ? "template-highlight-active" : ""}`}
+                  className={`template-toggle-highlight ${activeTemplateHighlightIds.has(template.id) ? "template-highlight-active" : ""}`}
                   title={activeTemplateHighlightIds.has(template.id) ? "Hide highlights" : "Show highlights"} 
                   onClick={() => {
                     toggleTemplateColor(template.id);
@@ -151,7 +151,6 @@ function Library({
                 <button className="template-edit" title="Edit template" onClick={() => handleEditStart(template)}>
                   <editIcon.react tag="span" height="16px" width="16px"/>
                 </button>
-
                 <button className="template-delete" title="Delete template" onClick={() => deleteTemplate(template.id, template.name)}>
                   <deleteIcon.react tag="span" height="16px" width="16px"/>
                 </button>
