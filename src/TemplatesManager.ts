@@ -51,7 +51,8 @@ export class TemplatesManager {
       dateCreated: new Date(),
       dateUpdated: new Date(),
       tags: [],
-      color: this.RandomColor()  // Default color
+      color: this.RandomColor(), // Default color
+      textboxes: []  
     }
     this.templates.push(template);
     this.activeTemplateHighlightIds.add(template.id);
@@ -226,6 +227,7 @@ export class TemplatesManager {
                       dateUpdated: new Date(templateData.dateUpdated || Date.now()),
                       tags: templateData.tags || [],           // Use provided tags or empty array
                       color: templateData.color || "#ffffff",  // Use provided color or default white
+                      textboxes: []
                     };
                     this.templates.push(template);
                     console.log(`Loaded template: ${template.name}`, template);

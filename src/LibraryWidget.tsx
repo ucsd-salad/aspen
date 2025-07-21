@@ -6,7 +6,7 @@ import {useState} from "react";
 import "../style/index.css";
 import "../style/base.css";
 import { copyIcon, editIcon, deleteIcon, caretDownIcon, caretRightIcon } from '@jupyterlab/ui-components';
-import { Template, Snippet, Textbox } from "./types";
+import { Template, Snippet } from "./types";
 import { TemplatesManager } from './TemplatesManager';
 import { SnippetsManager } from './snippetManager';
 import { TextboxesManager } from './TextboxesManager';
@@ -124,9 +124,8 @@ function Library({
   // Function to parse template into plain text and textboxes
   // Enables react to render textboxes in library
   const parseTemplate = (content: string) => {
-    // console.log("content passed into parseTemplate: ", content);
     const parts = content.split(/({{.*?}})/g);
-    console.log("parts ", parts);
+    // console.log("parts ", parts);
     return parts.map(part => {
       if(part.startsWith('{{') && part.endsWith('}}')){
         return{
@@ -328,6 +327,8 @@ export class LibraryWidget extends ReactWidget {
   // TODO: update with try-catch changes in main
   // TODO: do not dispatch textboxes in snippets
   editTemplate = (id: string, newContent: string) => {
+    console.log("edit template called");
+    const template = this.templateManager.get(id);
     this.templateManager.edit(id, newContent);
 
     // find all placeholders ({{}}) by line
@@ -338,8 +339,7 @@ export class LibraryWidget extends ReactWidget {
       end: number,
       content: string
     }[] = [];
-
-
+    console.log("lines ", lines);
     lines.forEach((str, line) => {
       const regex = /{{\s*(.*?)\s*}}/g;
       let match: RegExpExecArray | null;
@@ -354,47 +354,32 @@ export class LibraryWidget extends ReactWidget {
     });
 
     // filter through textbox tracker to find all textboxes in the template
-    const filteredTextboxes = this.textboxesManager.textboxesTracker.filter(t => t.templateId === id && !t.snippetId);
-    let updatedTextboxes: {
-      textbox: Textbox,
-      relativeLine: number,
-      oldContent: string
-    }[] = [];
-    if(filteredTextboxes.length != matches.length){
-      console.warn("The number of textboxes in the template doesn't match the tracker")
+    const textboxes = template!.textboxes.filter(t => !t.snippetId);
+    if(textboxes.length != matches.length){
+      console.warn("The number of textboxes in the template doesn't match the tracker");
+      return;
     }
 
     // sort so that the matches and textboxes are in the correct order (by position)
-    filteredTextboxes.sort((a, b) => a.from - b.from);
+    textboxes.sort((a, b) => a.from - b.from);
     matches.sort((a, b) => a.start - b.start);
-    // console.log("matches", matches);
+    console.log("textboxes ", textboxes);
+    console.log("matches ", matches);
 
     for(let i = 0; i < matches.length; i++){
       const match = matches[i];
-      const textbox = filteredTextboxes[i];
+      const textbox = textboxes[i];
 
       // if the content is different from the old textbox value -> update
       if(textbox && textbox.content !== match.content){
-          const old = textbox.content;
+          // const old = textbox.content;
           textbox.from = match.start;
           textbox.to = match.end;
           textbox.content = match.content; 
-          updatedTextboxes.push({
-            textbox: textbox,
-            relativeLine: match.line,
-            oldContent: old
-          });
       }
     }
-    /*
-    for(const t of updatedTextboxes){
-      let relativePos = t.relativeLine;
-      this.textboxesManager.snippetTextboxDispatcher(id, t.textbox.id, relativePos, t.oldContent);
-    }
-    */
-   
     this.update();
-    console.log("updated textbox tracker after editTemplate", this.textboxesManager.textboxesTracker);
+    console.log("updated textbox tracker after editTemplate", template!.textboxes);
   }
 
   toggleTemplateColor = (id: string) => {

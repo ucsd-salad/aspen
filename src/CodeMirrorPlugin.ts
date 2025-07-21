@@ -249,17 +249,22 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
           this.decorations = snippetsManager.assignDecorations(update.view);
 
           update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
-            // only run diff check if it wasn't a textbox input update
+            //conditions for diffCheck
+            const isWhiteSpace = inserted.length > 0 && /^[ \t\r\n]*$/.test(inserted.toString());
+            const isDelete = inserted.length === 0 && (toA - fromA) > 0;
+            // only run diff check and updateTextbox if it wasn't a textbox input update
+            // run both in different passes to ensure textbox updates apply
             if(!update.transactions.some(tr => tr.annotation(InternalUpdate))){
               for(const snippet of editedSnippets){
-                // TODO: i might move this outside? i have to see if it'll cause bugs though
-                textboxesManager.updateTextbox(snippet.id, update, this.view);
+                textboxesManager.updateTextbox(snippet, update, this.view);
+              }
+
+              for(const snippet of editedSnippets){
                 // check if cursor is within snippet -> run diffCheck
-                if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line){
-                  if(currentView){
+                if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line &&
+                  (!isWhiteSpace || isDelete)){
                     console.log("the update was", inserted.toString());
-                    textboxesManager.diffCheck(snippet, cursorLine, currentView);
-                  }
+                    textboxesManager.diffCheck(snippet, cursorLine, currentView!);
                 }
               }
             }

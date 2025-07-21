@@ -61,17 +61,17 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
    */
   document.addEventListener("dragstart", (event) => {
     const dragInfo = event.target as HTMLElement;
-    console.log("What's getting dragged, ", dragInfo);
+    // console.log("What's getting dragged, ", dragInfo);
 
     if (dragInfo.classList.contains("template-snippet")) {
-      console.log("What's getting dragged is a template");
+      // console.log("What's getting dragged is a template");
 
       const templateData = {
         marker: "aspen-template",
         templateID: dragInfo.getAttribute("data-template-id"),
         content: dragInfo.innerText
       }
-      console.log("Data that will be set onto the dataTransfer", templateData);
+      // console.log("Data that will be set onto the dataTransfer", templateData);
       event.dataTransfer?.setData("application/json", JSON.stringify(templateData));
     }
   })
