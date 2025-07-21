@@ -161,6 +161,23 @@ export class TextboxesManager {
     }
 
     addPlaceholders(template: Template, changes: {content: string, line: number, position: number}[]): string{
+        const templateContent = template.content.split("\n");
+        const regex = /{{\s*(.*?)\s*}}/g;
+        templateContent.forEach((str, line) => {
+            let match: RegExpExecArray | null;
+            while((match = regex.exec(str)) !== null){
+                const mContent = match[1].trim();
+                const mPosition = match.index;
+                if(!(changes.find(c => c.line === line && c.position === mPosition))){
+                    changes.push({
+                        content: mContent,
+                        line: line,
+                        position: mPosition
+                    });
+                }
+            }
+        });
+
         console.log("placeholders to be added: ", changes);
         const content = this.templatesManager.getContent(template.id);
         const lines = content.split('\n');
@@ -206,19 +223,28 @@ export class TextboxesManager {
      * This method is called in: editTemplate (LibraryWidget.tsx)
      */
 
-    snippetTextboxDispatcher(snippet: Snippet, content: string, line: number, position: number, view: EditorView){
-        const template = this.templatesManager.get(snippet.template_id);
-        const textbox = {
-            id: this.generateTextboxId(),
-                content: content,
+    async snippetTextboxDispatcher(template: Template, editedSnippet: Snippet, newContent: string, oldContent: string, line: number, position: number, view: EditorView){
+        const snippets = this.snippetsManager.getSnippets(template.id);
+        for(const snippet of snippets){
+            let textbox = {
+                id: this.generateTextboxId(),
+                content: oldContent,
                 line: line,
                 from: position,
-                to: position + content.length,
+                to: position + oldContent.length,
                 templateId: snippet.template_id,
                 snippetId: snippet.id
+            };
+            if(snippet.id === editedSnippet.id){
+                textbox.content = newContent;
+                textbox.to = position + newContent.length;
+                await this.snippetsManager.applyTextboxes(snippet.id, line, [textbox.from, textbox.to], newContent, textbox.id);
+            }
+            else{
+                await this.snippetsManager.applyTextboxes(snippet.id, line, [textbox.from, textbox.to], oldContent, textbox.id, true);
+            }
+            template!.textboxes.push(textbox);
         }
-        template!.textboxes.push(textbox);
-        this.snippetsManager.applyTextboxes(snippet.id, line, [textbox.from, textbox.to], content, textbox.id);
     }
 
     diffCheck(snippet: Snippet, line: number, view: EditorView): void{
@@ -254,7 +280,7 @@ export class TextboxesManager {
                         console.log(`${diffs[j + 1].value} replaced at position ${sp}`);
                         if(!this.checkTextboxExists(template!, i, sp, diffs[j + 1].value)){
                             this.templateTextboxDispatcher(template!, i, tp, diff.value);
-                            this.snippetTextboxDispatcher(snippet, diffs[j + 1].value, i, sp, view);  
+                            this.snippetTextboxDispatcher(template!, snippet, diffs[j + 1].value, diff.value, i, sp, view);  
                         }
                         changes.push({
                             content: diff.value,
@@ -270,7 +296,7 @@ export class TextboxesManager {
                         console.log(`${diff.value} removed at position ${sp}`);
                         if(!this.checkTextboxExists(template!, i, sp, "")){
                             this.templateTextboxDispatcher(template!, i, tp, diff.value);
-                            this.snippetTextboxDispatcher(snippet, "", i, sp, view);
+                            this.snippetTextboxDispatcher(template!, snippet, "", diff.value, i, sp, view);
                         }
                         changes.push({
                                 content: diff.value,
@@ -283,7 +309,7 @@ export class TextboxesManager {
                     console.log(`${diff.value} added at position ${sp}`);
                     if(!this.checkTextboxExists(template!, i, sp, diff.value)){
                         this.templateTextboxDispatcher(template!, i, tp, "");
-                        this.snippetTextboxDispatcher(snippet, diff.value, i, sp, view);
+                        this.snippetTextboxDispatcher(template!, snippet, diff.value, "", i, sp, view);
                     }
                     changes.push({
                         content: "",

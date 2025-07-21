@@ -368,8 +368,7 @@ assignDecorations(view: EditorView): DecorationSet {
      * This method is called in: templateTextboxDispatcher, snippetTextboxDispatcher, updateTextbox, textboxUpdate event listener (all TextboxesManager.ts)
      */
 
-  // TODO: refactor later to have less parameters and to possibly not be async anymore
-  async applyTextboxes(snippetId: string, line: number, charRange : number[], content: string, textboxId: number){
+  async applyTextboxes(snippetId: string, line: number, charRange : number[], content: string, textboxId: number, updateLine?: boolean){
       let targetView : EditorView | undefined;
       const snippet = this.snippetTracker.find(s => s.id === snippetId);
 
@@ -388,20 +387,14 @@ assignDecorations(view: EditorView): DecorationSet {
           const lineEnd = targetLine.from + targetLine.length;
           const to = Math.min(targetLine.from + charRange[1], lineEnd);
 
-          /*
-          console.log("old document values: ", {
-              docLength: doc.length,
-              targetLine: targetLine,
-              from: from,
-              to: to
-            });
-
-          console.log("from-to:", from, to);
-          */
-         
           // update document with new content
           requestAnimationFrame(() => {
-            targetView!.dispatch({changes: {from, to, insert: content}, annotations: InternalUpdate.of(true)});
+            if(content.length === 0 && updateLine){
+              targetView!.dispatch({changes: {from: from, to: to, insert: "  "}, annotations: InternalUpdate.of(true)});
+            }
+            else{
+              targetView!.dispatch({changes: {from, to, insert: content}, annotations: InternalUpdate.of(true)});
+            }
           });
 
           // apply textboxes after document updates
@@ -410,12 +403,15 @@ assignDecorations(view: EditorView): DecorationSet {
             const newDoc = targetView!.state.doc;
             const newTargetLine = newDoc.line(snippet.start_line + line);
             const newFrom = newTargetLine.from + charRange[0];
-            let newTo = newFrom + content.length;
-            /*
+            let newTo = newFrom + content.length
             if(content.length == 0){
               newTo += 1;
             }
-            */
+            if(content.charAt(1) === ' ' && content.length === 2){
+              content = content.slice(0, 1);
+              newTo -= 1;
+            }
+
            /*
             console.log("updated document values: ", {
               newDocLength: newDoc.length,
@@ -453,4 +449,15 @@ assignDecorations(view: EditorView): DecorationSet {
     }
   return Decoration.none;
   } 
+
+  getSnippets(templateId: string) : Snippet[]{
+    let snippets = [];
+    for(const snippet of this.snippetTracker){
+      const id = snippet.template_id;
+      if(id === templateId){
+        snippets.push(snippet);
+      }
+    }
+    return snippets;
+  }
 }
