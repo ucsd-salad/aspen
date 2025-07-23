@@ -83,12 +83,12 @@
   text-wrap: nowrap;
   box-sizing: border-box;
   min-width: 204px;
+  field-sizing: content;
+  max-width: 99%;
+  overflow-x: auto;
+  scrollbar-width: thin;
 }
 
 .template-snippet {
   cursor: grab;
-}
-
-.edit-content-textarea {
-  field-sizing: content;
 }
