@@ -154,7 +154,8 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
          
           const dragContent = event.dataTransfer?.getData('application/json');
           const droppedText = event.dataTransfer?.getData('text/plain');
-  
+
+          console.log("droppedText: ", droppedText);
           if (!dragContent) return;
           if (!droppedText) return;
           
@@ -167,8 +168,6 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
           const startLine = view.state.doc.lineAt(dropPos).number;
           const endLine = startLine + droppedText.split('\n').length - 1;
           const templateID = parsedText.templateID;
-  
-          
 
           setTimeout(() => {
             snippetsManager.update(view);
@@ -183,8 +182,8 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
 
             const cellId : string = notebookTracker.currentWidget.content.activeCell.model.id;
             const notebookId : string = notebookTracker.currentWidget.context.path
-            snippetsManager.create(currentView!, startLine + 1, endLine - 1, templateID, droppedText, notebookId, cellId);
-
+            const snippet = snippetsManager.create(currentView!, startLine, endLine, templateID, droppedText, notebookId, cellId);
+            textboxesManager.dropTextboxes(snippet);
             // move cursor to end of inserted text, so that there is no selection
             const cursorPos = dropPos + droppedText.length;
             view.dispatch({
@@ -264,7 +263,7 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
                 if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line &&
                   (!isWhiteSpace || isDelete)){
                     console.log("the update was", inserted.toString());
-                    textboxesManager.diffCheck(snippet, cursorLine, currentView!);
+                    textboxesManager.diffCheck(snippet);
                 }
               }
             }

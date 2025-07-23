@@ -276,7 +276,7 @@ export class TextboxesManager {
      * This method is called in: editTemplate (LibraryWidget.tsx)
      */
 
-    async snippetTextboxDispatcher(template: Template, editedSnippet: Snippet, newContent: string, oldContent: string, line: number, position: number, view: EditorView){
+    async snippetTextboxDispatcher(template: Template, editedSnippet: Snippet, newContent: string, oldContent: string, line: number, position: number){
         const snippets = this.snippetsManager.getSnippets(template.id);
         for(const snippet of snippets){
             let textbox = {
@@ -305,7 +305,7 @@ export class TextboxesManager {
         }
     }
 
-    diffCheck(snippet: Snippet, line: number, view: EditorView): void{
+    diffCheck(snippet: Snippet): void{
         const template = this.templatesManager.get(snippet.template_id);
         const templateContent = this.templatesManager.getContent(template!.id);
         console.log("template content: ", templateContent);
@@ -338,7 +338,7 @@ export class TextboxesManager {
                         console.log(`${diffs[j + 1].value} replaced at position ${sp}`);
                         if(!this.checkTextboxExists(template!, i, sp, diffs[j + 1].value)){
                             this.templateTextboxDispatcher(template!, i, tp, diff.value);
-                            this.snippetTextboxDispatcher(template!, snippet, diffs[j + 1].value, diff.value, i, sp, view);  
+                            this.snippetTextboxDispatcher(template!, snippet, diffs[j + 1].value, diff.value, i, sp);  
                         }
                         changes.push({
                             content: diff.value,
@@ -354,7 +354,7 @@ export class TextboxesManager {
                         console.log(`${diff.value} removed at position ${sp}`);
                         if(!this.checkTextboxExists(template!, i, sp, "")){
                             this.templateTextboxDispatcher(template!, i, tp, diff.value);
-                            this.snippetTextboxDispatcher(template!, snippet, "", diff.value, i, sp, view);
+                            this.snippetTextboxDispatcher(template!, snippet, "", diff.value, i, sp);
                         }
                         changes.push({
                                 content: diff.value,
@@ -367,7 +367,7 @@ export class TextboxesManager {
                     console.log(`${diff.value} added at position ${sp}`);
                     if(!this.checkTextboxExists(template!, i, sp, diff.value)){
                         this.templateTextboxDispatcher(template!, i, tp, "");
-                        this.snippetTextboxDispatcher(template!, snippet, diff.value, "", i, sp, view);
+                        this.snippetTextboxDispatcher(template!, snippet, diff.value, "", i, sp);
                     }
                     changes.push({
                         content: "",
@@ -439,5 +439,39 @@ export class TextboxesManager {
                 );
             }
         }
+    }
+
+    dropTextboxes(snippet: Snippet){
+        const template = this.templatesManager.get(snippet.template_id);
+        if(!template) return;
+        const textboxes = template.textboxes.filter(t => !t.snippetId);
+        let lines = snippet.end_line - snippet.start_line;
+        let textboxMap = new Map<number, Textbox[]>();
+        while(lines >= 0){
+            textboxMap.set(lines, []);
+            lines--;
+        }
+        
+        for(const t of textboxes){
+            const textbox = {
+                id: this.generateTextboxId(),
+                content: t.content,
+                line: t.line,
+                from: t.from,
+                to: t.to,
+                templateId: t.templateId,
+                snippetId: snippet.id
+            }
+            template.textboxes.push(textbox);
+            textboxMap.get(t.line)!.push(textbox);
+        }
+
+        for(const k of textboxMap.keys()){
+            const arr = textboxMap.get(k);
+            for(const t of arr!){
+                this.snippetsManager.applyTextboxes(snippet.id, k, [t.from, t.to], t.content, t.id);
+            }
+        }
+        console.log("updated textbox tracker: ", template.textboxes);
     }
 }
