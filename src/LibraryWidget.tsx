@@ -36,6 +36,7 @@ function Library({
   const [newName, setNewName] = useState<string>("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newContent, setNewContent] = useState<string>("");
+  const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
   const toggleTemplate = (id: string) => {
     setExpandedTemplates((prev) => ({
@@ -83,6 +84,16 @@ function Library({
     }
     setRenamingId(null); // exit renaming mode
   }
+
+  // set cursor to end of template when editing
+  React.useEffect(() => {
+    if (editingId && textareaRef.current) {
+      const textarea = textareaRef.current;
+      const length = textarea.value.length;
+      textarea.focus();
+      textarea.setSelectionRange(length, length);
+    }
+  }, [editingId]);
 
   const handleEditStart = (template: ITemplate) => {
     setEditingId(template.id); // enter editing mode
@@ -171,6 +182,7 @@ function Library({
               
                 {editingId === template.id ? (
                   <textarea
+                    ref={textareaRef}
                     className="edit-content-textarea"
                     value={newContent}
                     onChange={handleEditChange}
