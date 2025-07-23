@@ -45,6 +45,17 @@ function Library({
     }));
   };
 
+  // expand all templates on load
+  React.useEffect(() => {
+    setExpandedTemplates(prev => {
+      const updated: { [key: string]: boolean } = {};
+      templates.forEach(template => {
+        updated[template.id] = prev[template.id] ?? true;
+      });
+      return updated;
+    });
+  }, [templates]);
+
   // when a template is created, toggle it open
   React.useEffect(() => {
     if (lastCreatedTemplateId) {
