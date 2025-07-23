@@ -18,10 +18,6 @@
   padding: 10px;
 }
 
-.template-item {
-  display: block;
-}
-
 .template-header {
   display: flex;
   align-items: center;
@@ -79,12 +75,10 @@
   resize: none;
   border: 1px solid #cacaca;
   border-radius: 8px;
-  background-color: transparent;
   overflow-x: hidden;
-  box-sizing: border-box;
-  width: auto;
   text-wrap: nowrap;
-  display: block;
+  box-sizing: border-box;
+  min-width: 204px;
 }
 
 .template-snippet {
