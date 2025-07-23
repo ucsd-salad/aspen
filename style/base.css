@@ -84,3 +84,7 @@
 .template-snippet {
   cursor: grab;
 }
+
+.edit-content-textarea {
+  field-sizing: content;
+}
