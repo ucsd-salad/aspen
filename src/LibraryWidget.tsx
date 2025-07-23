@@ -98,6 +98,9 @@ function Library({
   const handleEditStart = (template: ITemplate) => {
     setEditingId(template.id); // enter editing mode
     setNewContent(template.content); // current content is prefilled
+    if (!expandedTemplates[template.id]) { // toggle template open if collapsed
+      toggleTemplate(template.id);
+    }
     console.log("editing mode");
   }
 
