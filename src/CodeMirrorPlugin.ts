@@ -155,7 +155,6 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
           const dragContent = event.dataTransfer?.getData('application/json');
           const droppedText = event.dataTransfer?.getData('text/plain');
 
-          console.log("droppedText: ", droppedText);
           if (!dragContent) return;
           if (!droppedText) return;
           

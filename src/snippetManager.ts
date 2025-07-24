@@ -384,13 +384,17 @@ assignDecorations(view: EditorView): DecorationSet {
       const doc = targetView.state.doc;
       const targetLine = doc.line(snippet.start_line + line);
       const from = targetLine.from + charRange[0];
-      const lineEnd = targetLine.from + targetLine.length;
-      const to = Math.min(targetLine.from + charRange[1], lineEnd);
-
+      let to = targetLine.from + charRange[1];
+      const nextChar = doc.sliceString(to, to + 1);
+      if (nextChar === "\n") {
+        to = targetLine.to; 
+      }
+      
       // update document with new content
       requestAnimationFrame(() => {
         if(content.length === 0 && updateLine){
-          targetView!.dispatch({changes: {from: from, to: to, insert: "  "}, annotations: InternalUpdate.of(true)});
+          to = Math.min(to, targetLine.to);
+          targetView!.dispatch({changes: {from: to, to: to, insert: "  "}, annotations: InternalUpdate.of(true)});
         }
         else{
           targetView!.dispatch({changes: {from, to, insert: content}, annotations: InternalUpdate.of(true)});
@@ -404,6 +408,10 @@ assignDecorations(view: EditorView): DecorationSet {
         const newTargetLine = newDoc.line(snippet.start_line + line);
         const newFrom = newTargetLine.from + charRange[0];
         let newTo = newFrom + content.length
+        const newNextChar = doc.sliceString(newTo, newTo + 1);
+        if (newNextChar === "\n") {
+          to = targetLine.to; 
+        }
         if(content.length == 0){
           newTo += 1;
         }
