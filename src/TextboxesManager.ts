@@ -3,6 +3,7 @@ import { TemplatesManager } from './TemplatesManager';
 import { SnippetsManager } from './snippetManager';
 import { Snippet, Textbox, Template } from './types';
 import { EditorView, WidgetType, ViewUpdate }from '@codemirror/view';
+import { LibraryWidget } from './LibraryWidget';
 
 // TextboxWidget Class: Provides the DOM widget for textboxes in the editor
 
@@ -94,11 +95,13 @@ export class TextboxWidget extends WidgetType{
 export class TextboxesManager {
     private templatesManager : TemplatesManager
     private snippetsManager : SnippetsManager
+    private libraryWidget : LibraryWidget | undefined;
     private textboxCounter = 0;
 
-    constructor (templates: TemplatesManager, snippets: SnippetsManager){
+    constructor (templates: TemplatesManager, snippets: SnippetsManager ){
         this.templatesManager = templates;
         this.snippetsManager = snippets;
+        //this.libraryWidget = library;
 
        /** 
          * Event listener that activates when a textbox widget's input is edited
@@ -133,6 +136,10 @@ export class TextboxesManager {
         });
     }
 
+    setLibraryWidget( library : LibraryWidget){
+        this.libraryWidget = library;
+    }
+
     snippetTextboxes(template: Template, snippetId: string): Textbox[]{
         return template.textboxes.filter(t => t.snippetId === snippetId);
     }
@@ -140,6 +147,10 @@ export class TextboxesManager {
     generateTextboxId = (): number => {
         const id = Date.now() + (this.textboxCounter++);
         return id;
+    }
+
+    generateSharedId = () : number => {
+        return Date.now()
     }
 
     checkTextboxExists(template: Template, line: number, position: number, content: string): Textbox | undefined{
@@ -254,16 +265,22 @@ export class TextboxesManager {
         return lines.join('\n');
     }
 
-    templateTextboxDispatcher(template: Template, line: number, position: number, content: string){
+    templateTextboxDispatcher(template: Template, line: number, position: number, content: string, sharedId : number){
+        if (!this.libraryWidget){
+            console.error("Library widget is null");
+            return;
+        }
         const textbox = {
             id: this.generateTextboxId(),
-                content: content,
-                line: line,
-                from: position,
-                to: position + content.length,
-                templateId: template.id
+            content: content,
+            line: line,
+            from: position,
+            to: position + content.length,
+            templateId: template.id,
+            sharedId : sharedId
         }
         template.textboxes.push(textbox);
+        this.libraryWidget.update()
     }
 
     /**
@@ -276,7 +293,7 @@ export class TextboxesManager {
      * This method is called in: editTemplate (LibraryWidget.tsx)
      */
 
-    async snippetTextboxDispatcher(template: Template, editedSnippet: Snippet, newContent: string, oldContent: string, line: number, position: number, view: EditorView){
+    async snippetTextboxDispatcher(template: Template, editedSnippet: Snippet, newContent: string, oldContent: string, line: number, position: number, view: EditorView, sharedId  : number){
         const snippets = this.snippetsManager.getSnippets(template.id);
         for(const snippet of snippets){
             let textbox = {
@@ -286,7 +303,8 @@ export class TextboxesManager {
                 from: position,
                 to: position + oldContent.length,
                 templateId: snippet.template_id,
-                snippetId: snippet.id
+                snippetId: snippet.id,
+                sharedId : sharedId
             };
             if(snippet.id === editedSnippet.id){
                 textbox.content = newContent;
@@ -312,7 +330,8 @@ export class TextboxesManager {
         const sLines = snippet.content.split('\n');
         const tLines = templateContent.split('\n');
         let changes = [];
-
+        
+        // what if i add a line to the snippet(which is an edit)... this would cause the fail case to trigger?
         if(sLines.length != tLines.length){
             console.warn("the number of lines in the snippet is different from the number of lines in the template");
             return;
@@ -336,8 +355,9 @@ export class TextboxesManager {
                     if(j + 1 < diffs.length && diffs[j + 1].added){
                         console.log(`${diffs[j + 1].value} replaced at position ${sp}`);
                         if(!this.checkTextboxExists(template!, i, sp, diffs[j + 1].value)){
-                            this.templateTextboxDispatcher(template!, i, tp, diff.value);
-                            this.snippetTextboxDispatcher(template!, snippet, diffs[j + 1].value, diff.value, i, sp, view);  
+                            const sharedId = this.generateSharedId()
+                            this.templateTextboxDispatcher(template!, i, tp, diff.value, sharedId);
+                            this.snippetTextboxDispatcher(template!, snippet, diffs[j + 1].value, diff.value, i, sp, view, sharedId);  
                         }
                         changes.push({
                             content: diff.value,
@@ -352,8 +372,9 @@ export class TextboxesManager {
                     else{
                         console.log(`${diff.value} removed at position ${sp}`);
                         if(!this.checkTextboxExists(template!, i, sp, "")){
-                            this.templateTextboxDispatcher(template!, i, tp, diff.value);
-                            this.snippetTextboxDispatcher(template!, snippet, "", diff.value, i, sp, view);
+                            const sharedId = this.generateSharedId()
+                            this.templateTextboxDispatcher(template!, i, tp, diff.value, sharedId);
+                            this.snippetTextboxDispatcher(template!, snippet, "", diff.value, i, sp, view, sharedId);
                         }
                         changes.push({
                                 content: diff.value,
@@ -365,8 +386,9 @@ export class TextboxesManager {
                 else if(diff.added){
                     console.log(`${diff.value} added at position ${sp}`);
                     if(!this.checkTextboxExists(template!, i, sp, diff.value)){
-                        this.templateTextboxDispatcher(template!, i, tp, "");
-                        this.snippetTextboxDispatcher(template!, snippet, diff.value, "", i, sp, view);
+                        const sharedId = this.generateSharedId()
+                        this.templateTextboxDispatcher(template!, i, tp, "", sharedId);
+                        this.snippetTextboxDispatcher(template!, snippet, diff.value, "", i, sp, view, sharedId);
                     }
                     changes.push({
                         content: "",

@@ -35,9 +35,12 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
   const contentsManager = new ContentsManager();
   const templatesManager = new TemplatesManager(contentsManager);
   const snippetsManager = new SnippetsManager(contentsManager, templatesManager);
-  const textboxesManager = new TextboxesManager(templatesManager, snippetsManager);
+  const textboxesManager = new TextboxesManager(templatesManager, snippetsManager,);
   const libraryWidget = new LibraryWidget(templatesManager, snippetsManager, textboxesManager);
   const synchronization = new Synchronization(templatesManager, snippetsManager, libraryWidget);
+  libraryWidget.setSynchronization(synchronization);
+  textboxesManager.setLibraryWidget(libraryWidget) // setting widget
+
   libraryWidget.id = "jupyterlab-librarywidget-sidebarRight";
   libraryWidget.title.iconClass = "jp-SideBar-tabIcon"; 
   libraryWidget.title.caption = "Library display of templates";
@@ -147,7 +150,8 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
 
         if (templateId) {
           // temporary fix, do something like LibraryWidget.synch. similar to create above
-          synchronization.synch(templateId, innerText, true);
+          // TODO: handle the textbox edit case here!
+          synchronization.synch(templateId, innerText, true, false);
         }
       }
       

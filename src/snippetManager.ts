@@ -315,7 +315,7 @@ assignDecorations(view: EditorView): DecorationSet {
 
 
   // Arrow functions automatically bind this to the instance where they were defined.
-  editAll = ( templateId : string , templateContent : string ) => {
+  editAll = ( templateId : string , templateContent : string , textboxEdit : boolean) => {
     // use the cell id and start / end lines to apply changes in the DOM.
     // returns array of snippets
     let snippets : Snippet[] = this.snippetTracker.filter(snippet => snippet.template_id === templateId) // ERROR HERE

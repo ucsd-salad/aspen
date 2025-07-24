@@ -55,4 +55,5 @@ export interface Textbox{
   to: number;
   templateId: string;
   snippetId?: string;
+  sharedId: number
 }
