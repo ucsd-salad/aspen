@@ -79,7 +79,6 @@
   resize: none;
   border: 2px solid #cacaca;
   border-radius: 8px;
-  overflow-x: hidden;
   text-wrap: nowrap;
   box-sizing: border-box;
   min-width: 204px;

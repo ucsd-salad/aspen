@@ -31,7 +31,14 @@ function Library({
   lastCreatedTemplateId?: string
 }) {
   console.log("Library received templates:", templates);
-  const [expandedTemplates, setExpandedTemplates] = useState<{[key: string]: boolean}>({});
+  //const [expandedTemplates, setExpandedTemplates] = useState<{[key: string]: boolean}>({});
+  const [expandedTemplates, setExpandedTemplates] = useState(() => {
+    const initExpandedTemplates: {[templateId: string]: boolean} = {};
+    templates.forEach(template => {
+      initExpandedTemplates[template.id] = true;
+    });
+    return initExpandedTemplates;
+  });
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [newName, setNewName] = useState<string>("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -44,17 +51,6 @@ function Library({
       [id]: !prev[id], // Toggle specific template's expanded state
     }));
   };
-
-  // expand all templates on load
-  React.useEffect(() => {
-    setExpandedTemplates(prev => {
-      const updated: { [key: string]: boolean } = {};
-      templates.forEach(template => {
-        updated[template.id] = prev[template.id] ?? true;
-      });
-      return updated;
-    });
-  }, [templates]);
 
   // when a template is created, toggle it open
   React.useEffect(() => {
