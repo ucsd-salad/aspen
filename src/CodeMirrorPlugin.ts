@@ -55,13 +55,11 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
         const startLine = currentView.state.doc.lineAt(selection.from).number;
         const endLine = currentView.state.doc.lineAt(selection.to).number;
         const droppedText = currentView.state.sliceDoc(selection.from, selection.to).trim();    
-
         if (!droppedText) {
           console.warn("Skipping empty snippet");
           return; // Do not create an empty snippet
           }
           
-
         setTimeout(() => {
           if (!notebookTracker?.currentWidget?.context?.path){
             console.error("Failed to capture the cell ID of the currently active cell.")
