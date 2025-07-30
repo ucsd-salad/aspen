@@ -386,7 +386,8 @@ assignDecorations(view: EditorView): DecorationSet {
       const from = targetLine.from + charRange[0];
       let to = targetLine.from + charRange[1];
       const nextChar = doc.sliceString(to, to + 1);
-      if (nextChar === "\n") {
+      const charAtTo = doc.sliceString(to - 1, to);
+      if (nextChar === "\n" || charAtTo === "\n") {
         to = targetLine.to; 
       }
       
@@ -397,7 +398,7 @@ assignDecorations(view: EditorView): DecorationSet {
           targetView!.dispatch({changes: {from: to, to: to, insert: "  "}, annotations: InternalUpdate.of(true)});
         }
         else{
-          targetView!.dispatch({changes: {from, to, insert: content}, annotations: InternalUpdate.of(true)});
+          targetView!.dispatch({changes: {from: from, to: to, insert: content}, annotations: InternalUpdate.of(true)});
         }
       });
 
