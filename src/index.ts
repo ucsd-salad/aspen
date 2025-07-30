@@ -151,7 +151,7 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
         if (templateId) {
           // temporary fix, do something like LibraryWidget.synch. similar to create above
           // TODO: handle the textbox edit case here!
-          synchronization.synch(templateId, innerText, true, false);
+          synchronization.sync(templateId, innerText, true);
         }
       }
       

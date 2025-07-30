@@ -12,11 +12,6 @@ import { SnippetsManager } from './snippetManager';
 import { TextboxesManager } from './TextboxesManager';
 import { Synchronization } from "./Synchronization";
 
-interface textboxEdit {
-  edited : boolean,
-  textboxesEdited : { newTextboxContent: string; sharedId: number }[]
-}
-
 /**
  * TODO: possibly move updates into the REACT component itself....
  * pass in templatesManager / snippetsManager into component...
@@ -44,8 +39,8 @@ function Library({
   deleteTemplate: (id: string, name: string) => void,
   renameTemplate: (id: string, name: string) => void,
   editTemplate: (id: string, name: string, textboxesEdited : string[]) => void, // TODO: textboxesEdited needs to be edited to textboxedit type
-  textboxEdit : (templateId : string, newContent : string) => textboxEdit,
-  syncTemplate: (id: string, newContent : string, textboxedEdited : boolean) => void,
+  textboxEdit : (templateId : string, newContent : string) => string | undefined,
+  syncTemplate: (id: string, newContent : string) => void,
   toggleTemplateColor: (id: string) => void,
   activeTemplateHighlightIds: Set<string>,
   lastCreatedTemplateId?: string
@@ -119,11 +114,20 @@ function Library({
   }
 
   const handleEditConfirm = (id: string) => {
-    console.log("finally confirming edit.... gdtting out of Edit Mode!")
+    console.log("finally confirming edit.... gdtting out of Edit Mode! ", newContent)
     if (newContent.trim() !== "") {
-      textboxEdit(id, newContent.trim()); //TODO: call textboxEdit() function here
-      editTemplate(id, newContent.trim(), ["test123"]);
-      syncTemplate(id, newContent, false);
+      
+      const newContentFormatted = textboxEdit(id, newContent.trim()); // editing the new content and reformatting it into a state that we can pass into sncTemplate()
+      editTemplate(id, newContent.trim(), ["test123"]); // editing the template directly with the new content
+      
+      if (!newContentFormatted){
+        console.log("RETURN of newContentFormatted is UNDEFINED")
+        return;
+      }
+      console.log("NEW CONTENT NOTTTT FORMATTED BOOOO", newContent.trim())
+      console.log("NEW CONTENT FORMATTED WOOOOO ", newContentFormatted.trim())
+      syncTemplate(id, newContentFormatted.trim()); // TODO: instead of passing in newContent, we pass in the newly formatted template content from textboxEdit()
+      
     }
     setEditingId(null); // exit editing mode
     console.log("New content captured: ", newContent)
@@ -334,6 +338,7 @@ export class LibraryWidget extends ReactWidget {
 
   // TODO: remove the textboxes that were edited
   // detects if any edits were made to a textbox. if so we update accordingly!
+  // returns the textboxes that were edited
   editTemplate = (id: string, newContent: string, textboxesEdited : string[]) => {
     console.log("edit template called");
     const template = this.templateManager.get(id);
@@ -391,21 +396,18 @@ export class LibraryWidget extends ReactWidget {
     console.log("updated textbox tracker after editTemplate", template!.textboxes);
   }
 
-  textboxEdited = (templateId : string, newContent : string) : textboxEdit  => {
+  textboxEdited = (templateId : string, newContent : string) : string | undefined  => {
     const template = this.templateManager.get(templateId);
     if (!template){
       console.error("Failed to fetch template");
-      return {
-        edited : false,
-        textboxesEdited : [],
-      }
+      return;
     }
 
     const editedTextboxes: { newTextboxContent: string; sharedId: number }[] = [];
     const regex = /{{\s*(.*?)\s*}}/g;
     const oldTemplateContent = template.content.split("\n");
     const oldTemplateTextboxes = template.textboxes
-    const newTemplateContent = newContent.split("\n");
+
 
     console.log("CURRENT TEXTBOXES ", oldTemplateTextboxes)
     
@@ -443,35 +445,55 @@ export class LibraryWidget extends ReactWidget {
     })
 
     // iterate through the new template content and compare the textboxes against the old version
+    const newTemplateContent = newContent.split("\n");
     newTemplateContent.forEach((line, index) => {
       const textboxesContent = [...line.matchAll(regex)];
+      console.log("TEXTBOXES CONTENT", textboxesContent)
       const filteredOldTextboxes = oldTextboxContent.filter(info => info.line == index).sort((a,b) => a.startIndex - b.startIndex )
       
-      // were assuming that users won't be able to delete textboxes since the only way they can dissapear is on diffs dissapearing
+      // THIS CASE ASSUMES THE USER NEVER DELETES THE TEXTBOX. HOWEVER THAT NEEDS TO BE CONSIDERED!
       for (let i = 0; i < textboxesContent.length; i++){
-        const innerContent = textboxesContent[i][1];
-        
+        let innerContent = textboxesContent[i][1];
+        console.log("INNER CONTENT OG ->>>>> ", textboxesContent[i][1])
+        console.log("INDASDJALKNSMDKAMSD", filteredOldTextboxes[i].innerContent)
+
+        //TODO: DONE! GRABBED THE CORRESPONDING TEXTBOX
+        const correspondingSnippetTextbox = template.textboxes
+        .find(textbox => textbox.snippetId && textbox.line == index && textbox.sharedId == filteredOldTextboxes[i].sharedId)
+        if (!correspondingSnippetTextbox){
+          console.log("could not find the corresponding snippet textbox");
+          continue;
+        }
+
+        console.log("CORRESPONDING SNIPPET TEXTBOX" , correspondingSnippetTextbox)
+
         // compares it against the old version
         if (filteredOldTextboxes[i].innerContent === innerContent){
           console.log("No edits were made to this particular textbox! ");
           continue;
         }
 
-        console.log(`This textbox was edited! , ${innerContent} !+ ${filteredOldTextboxes[i].innerContent}`);
+        console.log(`This textbox was edited! , ${innerContent} + ${filteredOldTextboxes[i].innerContent}`);
         editedTextboxes.push({
           newTextboxContent : innerContent,
           sharedId : filteredOldTextboxes[i].sharedId
         })
+        
+        console.log("BEFORE REPLACED CASE!! HERE IS THE NEW TEMPLATE CONTENT BEFORE EDITS ", newTemplateContent[index])
+        console.log("GOING TO TRY AND REPLACE WITH THIS ", correspondingSnippetTextbox.content)
+        //TODO: REPLACE THE NEW TEMPLATE TEXTBOX CONTENT WITH THE SNIPPET TEMPLATE TEXTBOX CONTENT!
+        //TODO: correctly apply the new textbox to the entire line as a whole
+        newTemplateContent[index] = newTemplateContent[index]
+          .replace("{{" + innerContent + "}}", correspondingSnippetTextbox.content)
+        console.log("JUST REPLACED CASE!!!! HERE IS THE NEW TEMPLATE CONTENT, ", newTemplateContent[index])
       }
     })
 
+    console.log("NEW TEMPLATE CONTENT AFTER ITERATIONS ", newTemplateContent);
     console.log("textboxContent  ", oldTextboxContent)
     console.log("Edited textboxes, ", editedTextboxes)
-
-    return {
-      edited : editedTextboxes.length > 0,
-      textboxesEdited : editedTextboxes
-    }    
+    return newTemplateContent.join("\n")
+    
   }
 
   toggleTemplateColor = (id: string) => {
@@ -480,16 +502,16 @@ export class LibraryWidget extends ReactWidget {
   }
 
   async loadTemplates() {
-    await this.templateManager.loadTemplates();
+    this.templateManager.loadTemplates();
     this.update();
   }
 
-  syncTemplate =  (id : string, newContent : string, textboxEdited : boolean) : void => {
+  syncTemplate =  (id : string, newContent : string ) : void => {
     if (!this.synchronizeManager){
       console.error("Synchronization manager is undefined");
       return;
     }
-    this.synchronizeManager.synch(id, newContent, false, textboxEdited)
+    this.synchronizeManager.sync(id, newContent, false)
   }
 
   // created a setter function since there was a deadlock in init in index
