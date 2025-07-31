@@ -44,7 +44,6 @@ export const textboxStateField = StateField.define<DecorationSet>({
       provide: f => EditorView.decorations.from(f)
     });
 
-
 export class SnippetsManager {
   public cellCounter; /** Counter for generating unique cell IDs */
   public snippetTracker: Snippet[]; /** Array to keep track of all active snippets */
@@ -52,8 +51,6 @@ export class SnippetsManager {
   //private contentsManager : ContentsManager;
   private templatesManager : TemplatesManager;
   private textboxMap: Map<number, Range<Decoration>>; /** Map to help track textbox decorations for updates */
-  public activeTextboxes: DecorationSet;  /** Combined decoration set for all active textboxes */
-
   /**
    * Initializes a new instance of the SnippetsManager
    */
@@ -63,7 +60,6 @@ export class SnippetsManager {
     this.cellCounter = 0;
     this.templatesManager = templates;
     this.textboxMap = new Map<number, Range<Decoration>>();
-    this.activeTextboxes = Decoration.none;
     
 
     //this.contentsManager = contentsManager;
@@ -373,89 +369,87 @@ assignDecorations(view: EditorView): DecorationSet {
      * This method is called in: templateTextboxDispatcher, snippetTextboxDispatcher, updateTextbox, textboxUpdate event listener (all TextboxesManager.ts)
      */
 
-  async applyTextboxes(snippetId: string, line: number, charRange : number[], content: string, textboxId: number, updateLine?: boolean){
-    let targetView : EditorView | undefined;
+  async applyTextboxes(snippetId: string, line: number, charRange: number[], content: string, textboxId: number, updateLine?: boolean) {
     const snippet = this.snippetTracker.find(s => s.id === snippetId);
+    const targetView = this.getView(snippet!.cell_id);
+    
+    if (!snippet || !targetView) {
+      return Decoration.none;
+    }
 
-    targetView = this.getView(snippet!.cell_id);
-
-    if(snippet && targetView){
-      // calculations for decoration range
-      const doc = targetView.state.doc;
-      const targetLine = doc.line(snippet.start_line + line);
-      const from = targetLine.from + charRange[0];
-      let to = targetLine.from + charRange[1];
-      const nextChar = doc.sliceString(to, to + 1);
-      if (nextChar === "\n") {
-        to = targetLine.to; 
-      }
-      
-      // update document with new content
+    return new Promise((resolve) => {
       requestAnimationFrame(() => {
-        if(content.length === 0 && updateLine){
-          to = Math.min(to, targetLine.to);
-          targetView!.dispatch({changes: {from: to, to: to, insert: "  "}, annotations: InternalUpdate.of(true)});
+        const currDecos = targetView.state.field(textboxStateField);
+        
+        const doc = targetView.state.doc;
+        const targetLine = doc.line(snippet.start_line + line);
+        const from = targetLine.from + charRange[0];
+        let to = targetLine.from + charRange[1];
+        const nextChar = doc.sliceString(to, to + 1);
+        if (nextChar === "\n") {
+          to = targetLine.to;
         }
-        else{
-          targetView!.dispatch({changes: {from, to, insert: content}, annotations: InternalUpdate.of(true)});
-        }
-      });
 
-      // apply textboxes after document updates
-      await new Promise(resolve => requestAnimationFrame(resolve));
-        // new range calculations (to reflect document changes)
-        const newDoc = targetView!.state.doc;
-        const newTargetLine = newDoc.line(snippet.start_line + line);
-        const newFrom = newTargetLine.from + charRange[0];
-        let newTo = newFrom + content.length
-        const newNextChar = doc.sliceString(newTo, newTo + 1);
-        if (newNextChar === "\n") {
-          to = targetLine.to; 
+        let docChange;
+        if (content.length === 0 && updateLine) {
+          to = Math.min(to, targetLine.to);
+          docChange = {from: to, to: to, insert: " "};
+        } else {
+          docChange = {from, to, insert: content};
         }
-        if(content.length == 0){
+
+        const newFrom = from;
+        let newTo = from + content.length;
+        
+        if (content.length == 0) {
           newTo += 1;
         }
-        if(content.charAt(1) === ' ' && content.length === 2){
+        
+        if (content.charAt(1) === ' ' && content.length === 2) {
           content = content.slice(0, 1);
           newTo -= 1;
         }
 
-        // remove old decorations from textbox map and decoration set
-        const oldDeco = this.textboxMap.get(textboxId);
-        if(oldDeco){
-          this.activeTextboxes = this.activeTextboxes.update({
-            filter: (from, to, value) => {
-              const widget = value.spec.widget as TextboxWidget;
-              return widget.id !== textboxId;
-            }
-          });
-        }
-          
-        // create new textbox decoration
+        let updatedDecos = currDecos.update({
+          filter: (from, to, value) => {
+            const widget = value.spec.widget as TextboxWidget;
+            return widget.id !== textboxId;
+          }
+        });
+
         const newDeco = Decoration.replace({
           widget: new TextboxWidget(content, newFrom, newTo, textboxId, snippet),
           side: 1,
           inclusive: false
         }).range(newFrom, newTo);
-        this.activeTextboxes = this.activeTextboxes.update({
+        
+        updatedDecos = updatedDecos.update({
           add: [newDeco]
         });
-        this.textboxMap.set(textboxId, newDeco)
-        targetView?.dispatch({
-            effects: updateTextboxEffect.of(this.activeTextboxes)
+
+        this.textboxMap.set(textboxId, newDeco);
+
+        targetView.dispatch({
+          changes: docChange,
+          effects: updateTextboxEffect.of(updatedDecos),
+          annotations: InternalUpdate.of(true)
+        });
+
+        console.log("Transaction applied", updatedDecos);
+        resolve(updatedDecos);
       });
-      return this.activeTextboxes; 
-    }
-    return Decoration.none;
-  } 
+    });
+  }
 
   removeTextboxDeco(id: number, snippet: Snippet){
     const textboxes = this.templatesManager.get(snippet.template_id)!.textboxes;
     const targetView = this.getView(snippet.cell_id);
     if(targetView){
+      const currDecos = targetView.state.field(textboxStateField);
+      let updatedDecos = currDecos
       const deco = this.textboxMap.get(id);
       if(deco){
-        this.activeTextboxes = this.activeTextboxes.update({
+        updatedDecos = updatedDecos.update({
           filter: (from, to, value) => {
             const widget = value.spec.widget as TextboxWidget;
             return widget.id !== id;
@@ -467,7 +461,7 @@ assignDecorations(view: EditorView): DecorationSet {
         this.textboxMap.forEach((deco, id) => {
           if(!(textboxes.find(t => t.id === id))){
             this.textboxMap.delete(id);
-            this.activeTextboxes = this.activeTextboxes.update({
+            updatedDecos = updatedDecos.update({
               filter: (from, to, value) => {
                 const widget = value.spec.widget as TextboxWidget;
                 return widget.id !== id;
@@ -475,9 +469,8 @@ assignDecorations(view: EditorView): DecorationSet {
             });
           }
         });
-
         targetView?.dispatch({
-          effects: updateTextboxEffect.of(this.activeTextboxes)
+          effects: updateTextboxEffect.of(updatedDecos)
         });
       }
     }
