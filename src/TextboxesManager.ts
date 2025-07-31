@@ -223,7 +223,7 @@ export class TextboxesManager {
     }
 
     addPlaceholders(template: Template, changes: {content: string, line: number, position: number}[]): string{
-        console.log("changes: ", changes);
+        console.log("changes before: ", changes);
         const templateTextboxes = template.textboxes.filter(t => !t.snippetId);
         
         if(templateTextboxes.length > changes.length){
@@ -250,10 +250,10 @@ export class TextboxesManager {
         for(const change of changes){
             if(templateTextboxes.find(t => (t.to === (change.position + change.content.length) && (t.from < change.position) && (t.line === change.line)))){
                 changes = changes.filter(c => c !== change);
-                console.log("fo")
             }
         }
 
+        console.log("changes: ", changes);
         const content = this.templatesManager.getContent(template.id);
         const lines = content.split('\n');
         console.log("content: ", content);
@@ -270,6 +270,19 @@ export class TextboxesManager {
 
             let line = lines[i];
             lineChanges = lineChanges.sort((a, b) => b.position - a.position);
+
+            if(lineChanges.find(c => c.content === '')){
+                for(let i = lineChanges.length - 1; i >= 0; i--){
+                    let p = i - 1;
+                    const curr = lineChanges[i];
+                    if(curr.content === ''){
+                        while(p >= 0 && p !== i){
+                            lineChanges[p].position -= 2;
+                            p--;
+                        }
+                    }
+                }
+            }
 
             for(const change of lineChanges){
                 if(change.position < 0 || change.position > line.length){

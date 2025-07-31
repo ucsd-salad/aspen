@@ -435,7 +435,6 @@ assignDecorations(view: EditorView): DecorationSet {
           annotations: InternalUpdate.of(true)
         });
 
-        console.log("Transaction applied", updatedDecos);
         resolve(updatedDecos);
       });
     });
