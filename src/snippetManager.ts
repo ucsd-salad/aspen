@@ -33,13 +33,13 @@ export const textboxStateField = StateField.define<DecorationSet>({
       create(){
         return Decoration.none;
       },
-      update(decos, tr){
+      update(deco, tr){
         for(let effect of tr.effects){
           if(effect.is(updateTextboxEffect)){
             return effect.value;
           }
         }
-        return decos;
+        return deco;
       },
       provide: f => EditorView.decorations.from(f)
     });

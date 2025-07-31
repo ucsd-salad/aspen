@@ -256,7 +256,6 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
               for(const snippet of editedSnippets){
                 textboxesManager.updateTextbox(snippet, update, this.view);
               }
-
               for(const snippet of editedSnippets){
                 // check if cursor is within snippet -> run diffCheck
                 if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line &&

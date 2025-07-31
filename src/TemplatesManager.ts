@@ -199,7 +199,8 @@ export class TemplatesManager {
         return "";
       }
       
-      const clean = template.content.replace(/{{\s*(.*?)\s*}}/g, '$1');
+      let clean = template.content.replace(/{{\s*(.*?)\s*}}/g, '$1');
+      clean = clean.replace(/ +/g, ' ');
       return clean;
     }
 
