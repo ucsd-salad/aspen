@@ -8,11 +8,13 @@ export class Synchronization {
     private templatesManager : TemplatesManager
     private snippetsManager : SnippetsManager
     private libraryWidget : LibraryWidget
+    private syncFlag : boolean
 
     constructor (templatesManagerInstance : TemplatesManager, snippetsManagerInstance : SnippetsManager, libraryWidgetInstance : LibraryWidget){
         this.templatesManager = templatesManagerInstance;
         this.snippetsManager = snippetsManagerInstance;
-        this.libraryWidget = libraryWidgetInstance
+        this.libraryWidget = libraryWidgetInstance;
+        this.syncFlag = false;
     }
 
     /**
@@ -20,6 +22,7 @@ export class Synchronization {
      * when we push from the template, we set cases to false since template already is edited
      */
     sync( templateId : string, content : string, pushFromInstance : boolean ) : void {
+        this.syncFlag = true;
         try {
             if (pushFromInstance){
                 this.templatesManager.edit(templateId, content)
@@ -30,6 +33,12 @@ export class Synchronization {
         } catch ( error : unknown ){
             console.error("Error trying to sync: ", error)
             return
+        } finally {
+            this.syncFlag = false;
         }
+    }
+
+    syncAction() : boolean {
+        return this.syncFlag;
     }
 }

@@ -14,6 +14,7 @@ import { TextboxesManager } from './TextboxesManager';
 import { Snippet } from './types';import { defaultKeymap} from '@codemirror/commands';
 import { customKeymap } from './customkeyBinds';
 import { INotebookTracker } from "@jupyterlab/notebook"
+import { Synchronization } from './Synchronization';
 
 // Create a global flag to track if the event listener has been registered
 let saveSnippetListenerRegistered = false;
@@ -27,7 +28,7 @@ let currentView: EditorView | null = null;
  * @param snippetsManager 
  * @returns ViewPluginExtension. Create a plugin for a class whose constructor takes a single editor view as argument.
  */
-export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesManager: TextboxesManager, notebookTracker : INotebookTracker): Extension {
+export function CodeMirrorExtension(synchronization : Synchronization, snippetsManager: SnippetsManager, textboxesManager: TextboxesManager, notebookTracker : INotebookTracker): Extension {
   if(!saveSnippetListenerRegistered){
     saveSnippetListenerRegistered = true;
 
@@ -247,7 +248,13 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
           // update snippets
           snippetsManager.update(update.view, update);
           this.decorations = snippetsManager.assignDecorations(update.view);
-
+          
+          if (synchronization.syncAction()) {
+            console.log("Detected a sync action! returning early and not running diff checks ")
+            return;
+          }
+          
+          console.log("MADE IT PAST THE RETURN")
           update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
             //conditions for diffCheck
             const isWhiteSpace = inserted.length > 0 && /^[ \t\r\n]*$/.test(inserted.toString());
