@@ -126,6 +126,7 @@ function Library({
       }
       //console.log("NEW CONTENT NON FORMATTED", newContent.trim())
       //console.log("NEW CONTENT FORMATTED FOR SYNC", newContentFormatted.trim())
+      console.log("New content that we are sending to sync ", newContentFormatted)
       syncTemplate(id, newContentFormatted.trim()); // TODO: instead of passing in newContent, we pass in the newly formatted template content from textboxEdit()
       
     }
