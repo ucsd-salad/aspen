@@ -201,7 +201,6 @@ export class TemplatesManager {
       
       let clean = template.content.replace(/{{\s*(.*?)\s*}}/g, '$1');
       clean = clean.replace(/ +/g, ' ');
-      console.log("clean: ", clean);
       return clean;
     }
 

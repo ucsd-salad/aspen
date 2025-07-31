@@ -70,7 +70,7 @@ export class TextboxWidget extends WidgetType{
         input.addEventListener("keypress", e => e.stopPropagation());
         input.addEventListener("keydown", e => e.stopPropagation());
         input.addEventListener("keyup", e => e.stopPropagation());
-
+        
         resize();
         return input;
     }
