@@ -97,7 +97,7 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
               templateID: template.id
             }
           }));
-          console.log("Event Listener Dispatched.");
+          // console.log("Event Listener Dispatched.");
         }
         else {
           console.error("Template creation failed.")

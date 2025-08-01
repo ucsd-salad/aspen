@@ -9,7 +9,7 @@ import {
   ViewUpdate,
   keymap
 } from '@codemirror/view';
-import { SnippetsManager, textboxStateField, InternalUpdate } from './snippetManager';
+import { SnippetsManager, textboxStateField, InternalUpdate, UpdateDocument } from './snippetManager';
 import { TextboxesManager } from './TextboxesManager';
 import { Snippet } from './types';import { defaultKeymap} from '@codemirror/commands';
 import { customKeymap } from './customkeyBinds';
@@ -252,16 +252,19 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
             const isDelete = inserted.length === 0 && (toA - fromA) > 0;
             // only run diff check and updateTextbox if it wasn't a textbox input update
             // run both in different passes to ensure textbox updates apply
+
             if(!update.transactions.some(tr => tr.annotation(InternalUpdate))){
               for(const snippet of editedSnippets){
                 textboxesManager.updateTextbox(snippet, update, this.view);
               }
+
               for(const snippet of editedSnippets){
                 // check if cursor is within snippet -> run diffCheck
                 if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line &&
-                  (!isWhiteSpace || isDelete)){
-                    console.log("the update was", inserted.toString());
-                    textboxesManager.diffCheck(snippet);
+                (!isWhiteSpace || isDelete) &&
+                (!update.transactions.some(tr => tr.annotation(UpdateDocument)))) {
+                  console.log("the update was", inserted.toString());
+                  textboxesManager.diffCheck(snippet);
                 }
               }
             }

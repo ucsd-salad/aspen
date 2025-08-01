@@ -27,6 +27,7 @@ import { getTriggeredByCtrlEnter, setTriggeredByCtrlEnter } from './customkeyBin
 
 // Defining annotation for when textbox changes document to prevent diff check from running when a textbox updates
 export const InternalUpdate = Annotation.define<boolean>();
+export const UpdateDocument = Annotation.define<boolean>();
 // Defining StateEffect and StateField for textbox updates
 export const updateTextboxEffect = StateEffect.define<DecorationSet>();
 export const textboxStateField = StateField.define<DecorationSet>({
@@ -369,7 +370,7 @@ assignDecorations(view: EditorView): DecorationSet {
      * This method is called in: templateTextboxDispatcher, snippetTextboxDispatcher, updateTextbox, textboxUpdate event listener (all TextboxesManager.ts)
      */
 
-  async applyTextboxes(snippetId: string, line: number, charRange: number[], content: string, textboxId: number, updateLine?: boolean) {
+  async applyTextboxes(snippetId: string, line: number, charRange: number[], content: string, textboxId: number, updateLine?: boolean, updateDoc?: boolean) {
     const snippet = this.snippetTracker.find(s => s.id === snippetId);
     const targetView = this.getView(snippet!.cell_id);
     
@@ -394,7 +395,8 @@ assignDecorations(view: EditorView): DecorationSet {
         if (content.length === 0 && updateLine) {
           to = Math.min(to, targetLine.to);
           docChange = {from: to, to: to, insert: " "};
-        } else {
+        }
+        else{
           docChange = {from, to, insert: content};
         }
 
@@ -429,11 +431,20 @@ assignDecorations(view: EditorView): DecorationSet {
 
         this.textboxMap.set(textboxId, newDeco);
 
-        targetView.dispatch({
-          changes: docChange,
-          effects: updateTextboxEffect.of(updatedDecos),
-          annotations: InternalUpdate.of(true)
-        });
+        if(updateDoc){
+          targetView.dispatch({
+            changes: docChange,
+            effects: updateTextboxEffect.of(updatedDecos),
+            annotations: UpdateDocument.of(true)
+          });
+        }
+        else{
+          targetView.dispatch({
+            changes: docChange,
+            effects: updateTextboxEffect.of(updatedDecos),
+            annotations: InternalUpdate.of(true)
+          });
+        }
 
         resolve(updatedDecos);
       });
