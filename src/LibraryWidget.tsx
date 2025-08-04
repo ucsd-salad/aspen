@@ -170,8 +170,8 @@ function Library({
             defaultValue={t.value}
             readOnly
             style={{
-               backgroundColor: '#e0f7df',
-              border: '1px solid #97a97c',
+               backgroundColor: '#cfe1b9',
+              border: '2px solid #97a97c',
               borderRadius: '4px',
               padding: '1px 4px',
               fontSize: 'inherit',

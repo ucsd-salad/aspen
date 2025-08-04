@@ -9,7 +9,7 @@ import {
   ViewUpdate,
   keymap
 } from '@codemirror/view';
-import { SnippetsManager, textboxStateField, InternalUpdate } from './snippetManager';
+import { SnippetsManager, textboxStateField, InternalUpdate, UpdateDocument } from './snippetManager';
 import { TextboxesManager } from './TextboxesManager';
 import { Snippet } from './types';import { defaultKeymap} from '@codemirror/commands';
 import { customKeymap } from './customkeyBinds';
@@ -155,7 +155,7 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
          
           const dragContent = event.dataTransfer?.getData('application/json');
           const droppedText = event.dataTransfer?.getData('text/plain');
-  
+
           if (!dragContent) return;
           if (!droppedText) return;
           
@@ -168,8 +168,6 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
           const startLine = view.state.doc.lineAt(dropPos).number;
           const endLine = startLine + droppedText.split('\n').length - 1;
           const templateID = parsedText.templateID;
-  
-          
 
           setTimeout(() => {
             snippetsManager.update(view);
@@ -184,8 +182,8 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
 
             const cellId : string = notebookTracker.currentWidget.content.activeCell.model.id;
             const notebookId : string = notebookTracker.currentWidget.context.path
-            snippetsManager.create(currentView!, startLine + 1, endLine - 1, templateID, droppedText, notebookId, cellId);
-
+            const snippet = snippetsManager.create(currentView!, startLine, endLine, templateID, droppedText, notebookId, cellId);
+            textboxesManager.dropTextboxes(snippet);
             // move cursor to end of inserted text, so that there is no selection
             const cursorPos = dropPos + droppedText.length;
             view.dispatch({
@@ -261,6 +259,7 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
             const isDelete = inserted.length === 0 && (toA - fromA) > 0;
             // only run diff check and updateTextbox if it wasn't a textbox input update
             // run both in different passes to ensure textbox updates apply
+
             if(!update.transactions.some(tr => tr.annotation(InternalUpdate))){
               for(const snippet of editedSnippets){
                 textboxesManager.updateTextbox(snippet, update, this.view);
@@ -269,9 +268,10 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
               for(const snippet of editedSnippets){
                 // check if cursor is within snippet -> run diffCheck
                 if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line &&
-                  (!isWhiteSpace || isDelete)){
-                    console.log("the update was", inserted.toString());
-                    textboxesManager.diffCheck(snippet, cursorLine, currentView!);
+                (!isWhiteSpace || isDelete) &&
+                (!update.transactions.some(tr => tr.annotation(UpdateDocument)))) {
+                  console.log("the update was", inserted.toString());
+                  textboxesManager.diffCheck(snippet);
                 }
               }
             }

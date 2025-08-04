@@ -56,7 +56,7 @@ export class TemplatesManager {
     }
     this.templates.push(template);
     this.activeTemplateHighlightIds.add(template.id);
-    console.log("Active template highlight IDs:", this.activeTemplateHighlightIds);
+    // console.log("Active template highlight IDs:", this.activeTemplateHighlightIds);
 
     // saving a file should be asynchronous
     try {
@@ -65,7 +65,7 @@ export class TemplatesManager {
         format: "text",
         content: JSON.stringify(template,null,2)
       });
-      console.log(`Saved ${template.name} to file successfully.`);
+      // console.log(`Saved ${template.name} to file successfully.`);
       return template;
     }
     catch (error) {
@@ -88,7 +88,7 @@ export class TemplatesManager {
 
     // Delete the corresponding JSON file
     this.contentsManager.delete(`/snippets/${template.name}.json`).then(() => {
-      console.log(`Successfully deleted template ${template.name} ${templateId}`);
+      // console.log(`Successfully deleted template ${template.name} ${templateId}`);
       document.dispatchEvent(new CustomEvent('TemplateDeleted', {
         detail: {templateID: templateId}
       }));
@@ -125,7 +125,7 @@ export class TemplatesManager {
       format: "text",
       content: JSON.stringify(template, null, 2)
     }).then(() => {
-        console.log(`Template renamed to ${newName} and saved successfully.`);
+        // console.log(`Template renamed to ${newName} and saved successfully.`);
         return this.contentsManager.rename(oldPath, newPath);
     }).catch((error: unknown) => {
         console.error(`Error renaming template file for ${oldName}`, error);
@@ -157,7 +157,7 @@ export class TemplatesManager {
       format: "text",
       content: JSON.stringify(template, null, 2)
     }).then(() => {
-      console.log(`Template ${template.name} content updated successfully.`)
+      // console.log(`Template ${template.name} content updated successfully.`)
     }).catch((error: unknown) => {
       console.error("Error updating template content", error);
     });
@@ -199,7 +199,8 @@ export class TemplatesManager {
         return "";
       }
       
-      const clean = template.content.replace(/{{\s*(.*?)\s*}}/g, '$1');
+      let clean = template.content.replace(/{{\s*(.*?)\s*}}/g, '$1');
+      clean = clean.replace(/ +/g, ' ');
       return clean;
     }
 
@@ -230,7 +231,7 @@ export class TemplatesManager {
                       textboxes: []
                     };
                     this.templates.push(template);
-                    console.log(`Loaded template: ${template.name}`, template);
+                    // console.log(`Loaded template: ${template.name}`, template);
                   } catch (error) {
                     console.error(`Error parsing JSON from ${file.path}:`, error);
                   }

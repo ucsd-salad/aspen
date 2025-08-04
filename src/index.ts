@@ -74,8 +74,12 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
         templateID: dragInfo.getAttribute("data-template-id"),
         content: dragInfo.innerText
       }
+      const content = templatesManager.getContent(templateData.templateID!);
+      templateData.content = content;
       // console.log("Data that will be set onto the dataTransfer", templateData);
       event.dataTransfer?.setData("application/json", JSON.stringify(templateData));
+      event.dataTransfer?.setData("text/plain", templateData.content);
+
     }
   })
 
@@ -96,6 +100,7 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
               templateID: template.id
             }
           }));
+          // console.log("Event Listener Dispatched.");
         }
         else {
           console.error("Template creation failed.")
