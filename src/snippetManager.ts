@@ -394,7 +394,7 @@ assignDecorations(view: EditorView): DecorationSet {
         let docChange;
         if (content.length === 0 && updateLine) {
           to = Math.min(to, targetLine.to);
-          docChange = {from: to, to: to, insert: " "};
+          docChange = {from: to, to: to, insert: "  "};
         }
         else{
           docChange = {from, to, insert: content};
