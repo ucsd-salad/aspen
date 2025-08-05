@@ -315,7 +315,6 @@ assignDecorations(view: EditorView): DecorationSet {
     // TODO: Implementation needed
   }
 
-
   // Arrow functions automatically bind this to the instance where they were defined.
   editAll = ( templateId : string , templateContent : string ) => {
     // use the cell id and start / end lines to apply changes in the DOM.
@@ -360,17 +359,46 @@ assignDecorations(view: EditorView): DecorationSet {
     }
   }
 
-  /**
-     * applyTextboxes:
-     * Method responsible for:
-     *  - Updating the document to reflect the textbox content
-     *  - Creating textbox widget decorations
-     *  - Updating textbox decoration map and decoration set
-     * 
-     * This method is called in: templateTextboxDispatcher, snippetTextboxDispatcher, updateTextbox, textboxUpdate event listener (all TextboxesManager.ts)
-     */
+  validateTextboxes(snippet: Snippet, decoset?: DecorationSet): DecorationSet | undefined {
+    const targetView = this.getView(snippet.cell_id);
+    if (!targetView) return undefined;
 
-  async applyTextboxes(snippetId: string, line: number, charRange: number[], content: string, textboxId: number, updateLine?: boolean, updateDoc?: boolean) {
+    const template = this.templatesManager.get(snippet.template_id);
+    if (!template) return undefined;
+
+    const currDecos = decoset || targetView.state.field(textboxStateField);
+    let updatedDecos = currDecos;
+    const textboxes = template.textboxes;
+    const validTextboxIds = new Set(textboxes.map(t => t.id));
+    
+    const toRemove: number[] = [];
+    
+    this.textboxMap.forEach((deco, id) => {
+      const widget = deco.value.spec.widget as TextboxWidget;
+      if(widget.snippet.id === snippet.id && !validTextboxIds.has(id)){
+        toRemove.push(id);
+      }
+    });
+
+    if (toRemove.length === 0) {
+      return undefined;
+    }
+
+    toRemove.forEach(id => {
+      TextboxWidget.destroyWidget(id);
+      this.textboxMap.delete(id);
+    });
+
+    updatedDecos = updatedDecos.update({
+      filter: (from, to, value) => {
+        const widget = value.spec.widget as TextboxWidget;
+        return !toRemove.includes(widget.id);
+      }
+    });
+    return updatedDecos;
+}
+
+  async applyTextboxes(snippetId: string, line: number, charRange: number[], content: string, textboxId: number, insert?: boolean, remove?: boolean, updateDoc?: boolean) {
     const snippet = this.snippetTracker.find(s => s.id === snippetId);
     const targetView = this.getView(snippet!.cell_id);
     
@@ -387,14 +415,19 @@ assignDecorations(view: EditorView): DecorationSet {
         const from = targetLine.from + charRange[0];
         let to = targetLine.from + charRange[1];
         const nextChar = doc.sliceString(to, to + 1);
-        if (nextChar === "\n") {
+        if(nextChar === "\n") {
           to = targetLine.to;
         }
 
         let docChange;
-        if (content.length === 0 && updateLine) {
+        if(content.length === 0) {
           to = Math.min(to, targetLine.to);
-          docChange = {from: to, to: to, insert: "  "};
+          if(insert){
+            docChange = {from: to, to: to, insert: "  "};
+          }
+          if(remove){
+            docChange = {from: to, to: to, insert: " "};
+          }
         }
         else{
           docChange = {from, to, insert: content};
@@ -410,6 +443,11 @@ assignDecorations(view: EditorView): DecorationSet {
         if (content.charAt(1) === ' ' && content.length === 2) {
           content = content.slice(0, 1);
           newTo -= 1;
+        }
+
+        const oldDeco = this.textboxMap.get(textboxId);
+        if(oldDeco){
+          TextboxWidget.destroyWidget(textboxId);
         }
 
         let updatedDecos = currDecos.update({
@@ -431,30 +469,32 @@ assignDecorations(view: EditorView): DecorationSet {
 
         this.textboxMap.set(textboxId, newDeco);
 
+        const validatedDecos = this.validateTextboxes(snippet, updatedDecos) || updatedDecos;
+      
         if(updateDoc){
           targetView.dispatch({
             changes: docChange,
-            effects: updateTextboxEffect.of(updatedDecos),
+            effects: updateTextboxEffect.of(validatedDecos),
             annotations: UpdateDocument.of(true)
           });
         }
         else{
           targetView.dispatch({
             changes: docChange,
-            effects: updateTextboxEffect.of(updatedDecos),
+            effects: updateTextboxEffect.of(validatedDecos),
             annotations: InternalUpdate.of(true)
           });
         }
-
-        resolve(updatedDecos);
+      
+        resolve(validatedDecos);
       });
     });
   }
 
   removeTextboxDeco(id: number, snippet: Snippet){
-    const textboxes = this.templatesManager.get(snippet.template_id)!.textboxes;
     const targetView = this.getView(snippet.cell_id);
     if(targetView){
+      TextboxWidget.destroyWidget(id);
       const currDecos = targetView.state.field(textboxStateField);
       let updatedDecos = currDecos
       const deco = this.textboxMap.get(id);
@@ -467,20 +507,10 @@ assignDecorations(view: EditorView): DecorationSet {
         });
         this.textboxMap.delete(id);
 
-        // remove decorations with no active ids
-        this.textboxMap.forEach((deco, id) => {
-          if(!(textboxes.find(t => t.id === id))){
-            this.textboxMap.delete(id);
-            updatedDecos = updatedDecos.update({
-              filter: (from, to, value) => {
-                const widget = value.spec.widget as TextboxWidget;
-                return widget.id !== id;
-              }
-            });
-          }
-        });
+        const validatedDecos = this.validateTextboxes(snippet, updatedDecos) || updatedDecos;
+        
         targetView?.dispatch({
-          effects: updateTextboxEffect.of(updatedDecos)
+          effects: updateTextboxEffect.of(validatedDecos)
         });
       }
     }

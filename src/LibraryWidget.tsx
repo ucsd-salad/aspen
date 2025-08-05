@@ -3,6 +3,7 @@
 import {ReactWidget} from "@jupyterlab/ui-components";
 import * as React from "react";
 import {useState} from "react";
+import { Message } from '@lumino/messaging';
 import "../style/index.css";
 import "../style/base.css";
 import { copyIcon, editIcon, deleteIcon, caretDownIcon, caretRightIcon } from '@jupyterlab/ui-components';
@@ -147,7 +148,6 @@ function Library({
           <input
             key={`input-${i}`}
             defaultValue={t.value}
-            readOnly
             style={{
                backgroundColor: '#cfe1b9',
               border: '2px solid #97a97c',
@@ -295,6 +295,24 @@ export class LibraryWidget extends ReactWidget {
     this.snippetsManager = snippetsManager;
     this.textboxesManager = textboxesManager;
   }
+  
+  handleUpdateLibrary = () => {
+    this.update();
+      setTimeout(() => {
+        this.update();
+    }, 10);
+    this.update();
+  };
+  
+  onAfterAttach(msg: Message): void {
+    super.onAfterAttach(msg);
+    document.addEventListener('updateLibrary', this.handleUpdateLibrary as EventListener);
+  }
+
+  onBeforeDetach(msg: Message): void {
+    super.onBeforeDetach(msg);
+    document.removeEventListener('updateLibrary', this.handleUpdateLibrary as EventListener);
+  }
 
   async createTemplate(codeSnippet: string): Promise<Template | undefined> {
     const template = await this.templateManager.create(codeSnippet);
@@ -316,7 +334,6 @@ export class LibraryWidget extends ReactWidget {
   }
 
   // TODO: update with try-catch changes in main
-  // TODO: do not dispatch textboxes in snippets
   editTemplate = (id: string, newContent: string) => {
     console.log("edit template called");
     const template = this.templateManager.get(id);
