@@ -200,7 +200,8 @@ export class TemplatesManager {
       }
       
       let clean = template.content.replace(/{{\s*(.*?)\s*}}/g, '$1');
-      clean = clean.replace(/ +/g, ' ');
+      // only replace whitespaces of length 1-3 to avoid replacing tabs
+      clean = clean.replace(/(?<! ) {1,3}(?! )/g, ' ');
       return clean;
     }
 
