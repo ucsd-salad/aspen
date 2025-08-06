@@ -8,6 +8,7 @@ import { RangeSetBuilder, StateEffect, Range, StateField, Annotation } from '@co
 import { ContentsManager } from "@jupyterlab/services";
 import { TemplatesManager } from './TemplatesManager';
 import { Snippet } from "./types";
+import { FormattedContent } from './LibraryWidget';
 import {
   Decoration,
   DecorationSet,
@@ -317,7 +318,7 @@ assignDecorations(view: EditorView): DecorationSet {
 
 
   // Arrow functions automatically bind this to the instance where they were defined.
-  editAll = ( templateId : string , templateContent : string ) => {
+  editAll = ( templateId : string , templateContent : FormattedContent[], pushFromTemplate : boolean ) => {
     console.log("WITHIN EDIT ALL")
     // use the cell id and start / end lines to apply changes in the DOM.
     // returns array of snippets
@@ -328,6 +329,11 @@ assignDecorations(view: EditorView): DecorationSet {
       if (!snippet) {
         console.log(`Failed to find snippet with ID ${templateId}.`)
         return
+      }
+      const correspondingTemplateContent = templateContent.find(template => template.snippetId == snippet.id)
+      if (!correspondingTemplateContent){
+        console.log("Could not find the needed template content - in editAll")
+        return;
       }
   
       // find the editor view ID for the cell
@@ -352,12 +358,12 @@ assignDecorations(view: EditorView): DecorationSet {
         changes : {
           from : startPos,
           to: endPos,
-          insert : templateContent
+          insert : correspondingTemplateContent.templateContent
         }
       })
   
-      snippet.content = templateContent
-      console.log(`Updated snippet ${templateId} with the new template content!`)
+      snippet.content = correspondingTemplateContent.templateContent
+      console.log(`Updated snippet ${templateId} with the new template content - HERE IT IS ${snippet.content}!`)
     }
   }
 

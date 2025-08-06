@@ -12,6 +12,11 @@ import { SnippetsManager } from './snippetManager';
 import { TextboxesManager } from './TextboxesManager';
 import { Synchronization } from "./Synchronization";
 
+export type FormattedContent = {
+  snippetId : string,
+  templateContent : string,
+}
+
 /**
  * TODO: possibly move updates into the REACT component itself....
  * pass in templatesManager / snippetsManager into component...
@@ -39,8 +44,8 @@ function Library({
   deleteTemplate: (id: string, name: string) => void,
   renameTemplate: (id: string, name: string) => void,
   editTemplate: (id: string, name: string) => void, // TODO: textboxesEdited needs to be edited to textboxedit type
-  textboxEdit : (templateId : string, newContent : string) => string | undefined,
-  syncTemplate: (id: string, newContent : string) => void,
+  textboxEdit : (templateId : string, newContent : string) => FormattedContent[] | undefined,
+  syncTemplate: (id: string, newContent : FormattedContent[]) => void,
   toggleTemplateColor: (id: string) => void,
   activeTemplateHighlightIds: Set<string>,
   lastCreatedTemplateId?: string
@@ -127,7 +132,7 @@ function Library({
       //console.log("NEW CONTENT NON FORMATTED", newContent.trim())
       //console.log("NEW CONTENT FORMATTED FOR SYNC", newContentFormatted.trim())
       console.log("New content that we are sending to sync ", newContentFormatted)
-      syncTemplate(id, newContentFormatted.trim()); // TODO: instead of passing in newContent, we pass in the newly formatted template content from textboxEdit()
+      syncTemplate(id, newContentFormatted); // TODO: instead of passing in newContent, we pass in the newly formatted template content from textboxEdit()
       
     }
     setEditingId(null); // exit editing mode
@@ -397,7 +402,8 @@ export class LibraryWidget extends ReactWidget {
     //console.log("updated textbox tracker after editTemplate", template!.textboxes);
   }
 
-  textboxEdited = (templateId : string, newContent : string) : string | undefined  => {
+  textboxEdited = (templateId : string, newContent : string) : FormattedContent[] | undefined  => {
+    const formattedTemplateContent : FormattedContent[] = []
     const template = this.templateManager.get(templateId);
     if (!template){
       console.error("Failed to fetch template");
@@ -410,13 +416,13 @@ export class LibraryWidget extends ReactWidget {
     const oldTemplateTextboxes = template.textboxes
 
 
-    console.log("CURRENT TEXTBOXES ", oldTemplateTextboxes)
+    //console.log("CURRENT TEXTBOXES ", oldTemplateTextboxes)
     
     // iterate through old template content and populate textbox content
     const oldTextboxContent : {innerContent: string, startIndex : number, line : number, sharedId : number}[] = []
     oldTemplateContent.forEach((line, index) => {
       const textboxesContent = [...line.matchAll(regex)]
-      console.log("textboxes found in the old template,  ", textboxesContent);
+      //console.log("textboxes found in the old template,  ", textboxesContent);
 
       // iterate through the textboxes found
       for (const textbox of textboxesContent) {
@@ -446,48 +452,47 @@ export class LibraryWidget extends ReactWidget {
     })
 
     // iterate through the new template content and edit all the textboxes to match the snippet instance
-    const newTemplateContent = newContent.split("\n");
-    newTemplateContent.forEach((line, index) => {
-      const textboxesContent = [...line.matchAll(regex)];
-      const filteredOldTextboxes = oldTextboxContent.filter(info => info.line == index).sort((a,b) => a.startIndex - b.startIndex )
-      
-      for (let i = 0; i < textboxesContent.length; i++){
-        let innerContent = textboxesContent[i][1];
-        const correspondingTemplateTextbox = template.textboxes
-        .find(textbox => !textbox.snippetId && textbox.line == index && textbox.sharedId == filteredOldTextboxes[i].sharedId)
-        const correspondingSnippetTextbox = template.textboxes
-        .find(textbox => textbox.snippetId && textbox.line == index && textbox.sharedId == correspondingTemplateTextbox?.sharedId)
-        
-        
-        if (!correspondingSnippetTextbox){
-          console.log("could not find the corresponding snippet textbox");
-          continue;
-        }
-
-        console.log("CORRESPONDING SNIPPET TEXTBOX" , correspondingSnippetTextbox)
-
-
-        console.log(`This textbox was edited! , ${innerContent} + ${filteredOldTextboxes[i].innerContent}`);
-        editedTextboxes.push({
-          newTextboxContent : innerContent,
-          sharedId : filteredOldTextboxes[i].sharedId
-        })
-        
-        console.log("BEFORE REPLACED CASE!! HERE IS THE NEW TEMPLATE CONTENT BEFORE EDITS ", newTemplateContent[index])
-        console.log("GOING TO TRY AND REPLACE WITH THIS ", correspondingSnippetTextbox.content)
-        //TODO: REPLACE THE NEW TEMPLATE TEXTBOX CONTENT WITH THE SNIPPET TEMPLATE TEXTBOX CONTENT!
-        //TODO: correctly apply the new textbox to the entire line as a whole
-        newTemplateContent[index] = newTemplateContent[index]
-          .replace("{{" + innerContent + "}}", correspondingSnippetTextbox.content)
-        console.log("JUST REPLACED CASE!!!! HERE IS THE NEW TEMPLATE CONTENT, ", newTemplateContent[index])
-      }
-    })
-
-    //console.log("NEW TEMPLATE CONTENT AFTER ITERATIONS ", newTemplateContent);
-    //console.log("textboxContent  ", oldTextboxContent)
-    //console.log("Edited textboxes, ", editedTextboxes)
-    return newTemplateContent.join("\n")
+    const snippets = this.snippetsManager.getSnippets(templateId);
     
+    for (const snippet of snippets) {
+      const newTemplateContent = newContent.split("\n");
+      newTemplateContent.forEach((line, index) => {
+        const textboxesContent = [...line.matchAll(regex)];
+        const filteredOldTextboxes = oldTextboxContent.filter(info => info.line == index).sort((a,b) => a.startIndex - b.startIndex )
+        
+        for (let i = 0; i < textboxesContent.length; i++){
+          let innerContent = textboxesContent[i][1];
+          const correspondingTemplateTextbox = template.textboxes
+          .find(textbox => !textbox.snippetId && textbox.line == index && textbox.sharedId == filteredOldTextboxes[i].sharedId)
+          const correspondingSnippetTextbox = template.textboxes
+          .find(textbox => textbox.snippetId == snippet.id && textbox.line == index && textbox.sharedId == correspondingTemplateTextbox?.sharedId)
+          
+          
+          if (!correspondingSnippetTextbox){
+            console.log("could not find the corresponding snippet textbox");
+            continue;
+          }
+
+          console.log("CORRESPONDING SNIPPET TEXTBOX" , correspondingSnippetTextbox)
+
+
+          console.log(`This textbox was edited! , ${innerContent} + ${filteredOldTextboxes[i].innerContent}`);
+          editedTextboxes.push({
+            newTextboxContent : innerContent,
+            sharedId : filteredOldTextboxes[i].sharedId
+          })
+          
+          //TODO: REPLACE THE NEW TEMPLATE TEXTBOX CONTENT WITH THE SNIPPET TEMPLATE TEXTBOX CONTENT!
+          //TODO: correctly apply the new textbox to the entire line as a whole
+          newTemplateContent[index] = newTemplateContent[index]
+            .replace("{{" + innerContent + "}}", correspondingSnippetTextbox.content)
+        }
+      })
+      formattedTemplateContent.push({snippetId : snippet.id , templateContent : newTemplateContent.join("\n")});
+    }
+
+    console.log("FORMATTED TEMPLATE CONTENT ", formattedTemplateContent)
+    return formattedTemplateContent;
   }
 
   toggleTemplateColor = (id: string) => {
@@ -500,12 +505,12 @@ export class LibraryWidget extends ReactWidget {
     this.update();
   }
 
-  syncTemplate =  (id : string, newContent : string ) : void => {
+  syncTemplate =  (id : string, newContent : FormattedContent[] ) : void => {
     if (!this.synchronizeManager){
       console.error("Synchronization manager is undefined");
       return;
     }
-    this.synchronizeManager.sync(id, newContent, false)
+    this.synchronizeManager.syncSnippets(id, newContent)
   }
 
   // created a setter function since there was a deadlock in init in index

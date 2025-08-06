@@ -2,7 +2,7 @@
 /* eslint-disable prettier/prettier */
 import { TemplatesManager } from "./TemplatesManager";
 import { SnippetsManager } from "./snippetManager";
-import { LibraryWidget } from "./LibraryWidget";
+import { LibraryWidget, FormattedContent } from "./LibraryWidget";
 
 export class Synchronization {
     private templatesManager : TemplatesManager
@@ -28,11 +28,23 @@ export class Synchronization {
                 this.templatesManager.edit(templateId, content)
             }
             // detect if a textbox was edited, 
-            this.snippetsManager.editAll(templateId, content)
+            //this.snippetsManager.editAll(templateId, content, false)
             this.libraryWidget.update()
         } catch ( error : unknown ){
             console.error("Error trying to sync: ", error)
             return
+        } finally {
+            this.syncFlag = false;
+        }
+    }
+
+    // temporary? function to handle global edits case
+    syncSnippets(templateId : string, content : FormattedContent[]) : void {
+        this.syncFlag = true;
+        try {
+            this.snippetsManager.editAll(templateId, content, true)
+        } catch ( error : unknown ){
+            console.error("Error trying to sync", error)
         } finally {
             this.syncFlag = false;
         }
