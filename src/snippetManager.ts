@@ -419,20 +419,17 @@ assignDecorations(view: EditorView): DecorationSet {
           to = targetLine.to;
         }
 
-        let docChange;
+        let docChange = {from, to, insert: content};
+
         if(content.length === 0) {
           to = Math.min(to, targetLine.to);
           if(insert){
             docChange = {from: to, to: to, insert: "  "};
           }
-          if(remove){
+          else if(remove){
             docChange = {from: to, to: to, insert: " "};
           }
-        }
-        else{
-          docChange = {from, to, insert: content};
-        }
-
+        }        
         const newFrom = from;
         let newTo = from + content.length;
         
@@ -470,7 +467,7 @@ assignDecorations(view: EditorView): DecorationSet {
         this.textboxMap.set(textboxId, newDeco);
 
         const validatedDecos = this.validateTextboxes(snippet, updatedDecos) || updatedDecos;
-      
+        
         if(updateDoc){
           targetView.dispatch({
             changes: docChange,

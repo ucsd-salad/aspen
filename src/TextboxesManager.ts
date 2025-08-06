@@ -296,9 +296,7 @@ export class TextboxesManager {
             if(i < 0 || i >= lines.length) continue;
 
             let line = lines[i];
-            console.log("lineTokens before sort: ", lineTokens);
             lineTokens = lineTokens.sort((a, b) => b.from - a.from);
-            console.log("lineTokens: ", lineTokens);
             
             if(lineTokens.find(c => c.content === '')){
                 for(let i = lineTokens.length - 1; i >= 0; i--){
@@ -473,7 +471,7 @@ export class TextboxesManager {
                 else if(diff.added){
                     console.log(`${diff.value} added at position ${sp}`);
                     const existingTextbox = this.checkTextboxExists(template!, i, sp, diff.value, snippet.id);
-                    const token = diff.value.replace(/\s/g, '');
+                    const token = diff.value.trim();
                     if(!existingTextbox){
                         this.templateTextboxDispatcher(template!, i, tp, "");
                         this.snippetTextboxDispatcher(template!, snippet, token, "", i, sp, tp);
@@ -495,13 +493,13 @@ export class TextboxesManager {
 
             if(newTemplateContent !== template!.content){
                 this.templatesManager.edit(template!.id, newTemplateContent);
-                const updateLibrary = new CustomEvent('updateLibrary');
+                const updateLibrary = new CustomEvent('updateLibrary', {detail:{value: newTemplateContent}});
                 document.dispatchEvent(updateLibrary);
             }
         });
     }
 
-    updateTextbox(snippet: Snippet, update: ViewUpdate, view: EditorView): void{
+    async updateTextbox(snippet: Snippet, update: ViewUpdate, view: EditorView){
         const doc = view.state.doc;
         const oldDoc = update.startState.doc;
         const template = this.templatesManager.get(snippet.template_id);
@@ -527,21 +525,24 @@ export class TextboxesManager {
                             textbox.to += delta;
                         }
                     }
-                    this.snippetsManager.applyTextboxes(
-                        textbox.snippetId!,
-                        textbox.line,
-                        [textbox.from, textbox.to],
-                        textbox.content,
-                        textbox.id
-                    );
                 }
             });
-            console.log("template textboxes after update: ", template!.textboxes);
+            for(const textbox of textboxes){
+                await this.snippetsManager.applyTextboxes(
+                    textbox.snippetId!,
+                    textbox.line,
+                    [textbox.from, textbox.to],
+                    textbox.content,
+                    textbox.id
+                );
+                console.log("updated textbox: ", textbox);
+            }
+            //console.log("template textboxes after update: ", template!.textboxes);
         }
     }
 
     /*
-    used sharedId to get the corresponding textbox and update properly
+    use sharedId to get the corresponding textbox and update properly
     updateTemplateTextbox(template: Template, line: number, position: number){
         const templateTextbox = template.textboxes.find(t => !t.snippetId && t.line === line && (t.from <= position &&))
                 for(const t of textboxes){

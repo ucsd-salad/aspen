@@ -136,7 +136,6 @@ function Library({
   }
 
   // Function to render textboxes in templates
-  // TODO: fix styling to match textbox widget
   const renderTextboxes = (content: string ) => {
     const parsed = parseTemplate(content);
     return parsed.map((t, i) => {
@@ -146,8 +145,8 @@ function Library({
       else{
         return (
           <input
-            key={`input-${i}`}
-            defaultValue={t.value}
+            key={`input-${t.value}--${i}`}
+            value={t.value}
             style={{
                backgroundColor: '#cfe1b9',
               border: '2px solid #97a97c',
@@ -296,12 +295,11 @@ export class LibraryWidget extends ReactWidget {
     this.textboxesManager = textboxesManager;
   }
   
-  handleUpdateLibrary = () => {
-    this.update();
-      setTimeout(() => {
-        this.update();
-    }, 10);
-    this.update();
+  handleUpdateLibrary = (event: CustomEvent) => {
+    requestAnimationFrame(() => {
+      console.log("content in requestAnimationFrame: ", event.detail.value);
+      this.update();
+    })
   };
   
   onAfterAttach(msg: Message): void {
