@@ -312,6 +312,7 @@ export class TextboxesManager {
             }
             
             for(const token of lineTokens){
+                if(lineTokens.length === 0) continue;
                 if(token.from < 0 || token.from > line.length){
                     console.warn("the position is out of bounds: ", token.from);
                 }
@@ -323,10 +324,12 @@ export class TextboxesManager {
                     if(token.from > line.length){
                         line = line.slice(0, line.length) + ` {{}}`;
                     }
+                    else if(token.from === line.length){
+                        line = line.slice(0, line.length) + `{{}}`;
+                    }
                     else{
                         line = line.slice(0, token.from) + `{{}}` + line.slice(token.from - 1);
                     }
-                    
                 }
             }
             lines[i] = line;
@@ -335,6 +338,8 @@ export class TextboxesManager {
     }
 
     private templateTextboxDispatcher(template: Template, line: number, position: number, content: string){
+        if(template.textboxes.find(t => t.line === line && t.from === position)) return;
+    
         const textbox = {
             id: this.generateTextboxId(),
                 content: content,
@@ -348,6 +353,7 @@ export class TextboxesManager {
 
     private async snippetTextboxDispatcher(template: Template, editedSnippet: Snippet, newContent: string, oldContent: string, line: number, sp: number, tp: number){
         const snippets = this.snippetsManager.getSnippets(template.id);
+
         for(const snippet of snippets){
             let textbox = {
                 id: this.generateTextboxId(),
@@ -358,6 +364,7 @@ export class TextboxesManager {
                 templateId: snippet.template_id,
                 snippetId: snippet.id
             };
+
             if(snippet.id === editedSnippet.id){
                 template!.textboxes.push(textbox);
                 if(newContent === ''){
@@ -368,6 +375,7 @@ export class TextboxesManager {
                         newContent,
                         textbox.id,
                         false,
+                        true,
                         true
                     );
                 }
@@ -466,6 +474,7 @@ export class TextboxesManager {
                             this.templateTextboxDispatcher(template!, i, tp, diff.value);
                             this.snippetTextboxDispatcher(template!, snippet, "", diff.value, i, sp, tp);
                         }
+                        tp += diff.value.length - 1;
                     } 
                 }
                 else if(diff.added){
@@ -502,8 +511,11 @@ export class TextboxesManager {
     async updateTextbox(snippet: Snippet, update: ViewUpdate, view: EditorView){
         const doc = view.state.doc;
         const oldDoc = update.startState.doc;
+        
         const template = this.templatesManager.get(snippet.template_id);
         const textboxes = template!.textboxes.filter(t => t.snippetId === snippet.id);
+        const updatedTextboxes: Textbox[] = [];
+
         if(textboxes.length !== 0){
             update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
                 const insertedLines = inserted.toString().split("\n").length - 1; 
@@ -525,21 +537,24 @@ export class TextboxesManager {
                             textbox.to += delta;
                         }
                     }
+                    updatedTextboxes.push(textbox);
                 }
             });
-            for(const textbox of textboxes){
-                await this.snippetsManager.applyTextboxes(
+
+            const promises = updatedTextboxes.map((textbox) => {
+                return this.snippetsManager.applyTextboxes(
                     textbox.snippetId!,
                     textbox.line,
                     [textbox.from, textbox.to],
                     textbox.content,
                     textbox.id
                 );
-                console.log("updated textbox: ", textbox);
-            }
-            //console.log("template textboxes after update: ", template!.textboxes);
+            });
+            await Promise.all(promises);
+            // console.log("template textboxes after update: ", template!.textboxes);
         }
     }
+
 
     /*
     use sharedId to get the corresponding textbox and update properly
@@ -581,13 +596,27 @@ export class TextboxesManager {
         for(const k of textboxMap.keys()){
             const arr = textboxMap.get(k);
             for(const t of arr!){
-                this.snippetsManager.applyTextboxes(
+                if(t.content === ''){
+                    this.snippetsManager.applyTextboxes(
+                        snippet.id,
+                        k,
+                        [t.from, t.to],
+                        t.content,
+                        t.id,
+                        true
+                    );
+                }
+                else{
+                    this.snippetsManager.applyTextboxes(
                     snippet.id,
                     k,
                     [t.from, t.to],
                     t.content,
-                    t.id);
+                    t.id
+                    );
+                }
             }
+
         }
     }
 }

@@ -374,8 +374,8 @@ assignDecorations(view: EditorView): DecorationSet {
     const toRemove: number[] = [];
     
     this.textboxMap.forEach((deco, id) => {
-      const widget = deco.value.spec.widget as TextboxWidget;
-      if(widget.snippet.id === snippet.id && !validTextboxIds.has(id)){
+      // const widget = deco.value.spec.widget as TextboxWidget;
+      if(!validTextboxIds.has(id)){
         toRemove.push(id);
       }
     });
@@ -459,15 +459,12 @@ assignDecorations(view: EditorView): DecorationSet {
           side: 1,
           inclusive: false
         }).range(newFrom, newTo);
-        
         updatedDecos = updatedDecos.update({
           add: [newDeco]
         });
 
         this.textboxMap.set(textboxId, newDeco);
-
         const validatedDecos = this.validateTextboxes(snippet, updatedDecos) || updatedDecos;
-        
         if(updateDoc){
           targetView.dispatch({
             changes: docChange,

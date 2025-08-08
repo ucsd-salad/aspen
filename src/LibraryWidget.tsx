@@ -297,7 +297,6 @@ export class LibraryWidget extends ReactWidget {
   
   handleUpdateLibrary = (event: CustomEvent) => {
     requestAnimationFrame(() => {
-      console.log("content in requestAnimationFrame: ", event.detail.value);
       this.update();
     })
   };
