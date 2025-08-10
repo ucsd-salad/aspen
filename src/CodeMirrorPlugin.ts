@@ -247,22 +247,21 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
           this.decorations = snippetsManager.assignDecorations(update.view);
 
           update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
-            //conditions for diffCheck
-            const isWhiteSpace = inserted.length > 0 && /^[ \t\r\n]*$/.test(inserted.toString());
-            const isDelete = inserted.length === 0 && (toA - fromA) > 0;
-            // only run diff check and updateTextbox if it wasn't a textbox input update
-            // run both in different passes to ensure textbox updates apply
-
+            // Call updateTextboxes() and diffCheck() if the update wasn't annotated with InternalUpdate to prevent excessive updates
             if(!update.transactions.some(tr => tr.annotation(InternalUpdate))){
               for(const snippet of editedSnippets){
-                textboxesManager.updateTextbox(snippet, update, this.view);
+                textboxesManager.updateTextboxes(snippet, update, this.view);
               }
 
+              // Don't call diffCheck if the update inserted a whitespace
+              const isWhiteSpace = inserted.length > 0 && /^[ \t\r\n]*$/.test(inserted.toString());
+              // const isDelete = inserted.length === 0 && (toA - fromA) > 0;
+
+              // diffCheck() called when there's an update to the document and the cursor is within the snippet
+              // UpdateDocument annotation used to update textboxes without calling diffCheck (to prevent excessive textbox creation)
               for(const snippet of editedSnippets){
-                // check if cursor is within snippet -> run diffCheck
                 if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line &&
-                (!isWhiteSpace || isDelete) &&
-                (!update.transactions.some(tr => tr.annotation(UpdateDocument)))) {
+                (!isWhiteSpace) && (!update.transactions.some(tr => tr.annotation(UpdateDocument)))) {
                   console.log("the update was", inserted.toString());
                   textboxesManager.diffCheck(snippet);
                 }

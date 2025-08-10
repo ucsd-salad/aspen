@@ -368,8 +368,6 @@ export class LibraryWidget extends ReactWidget {
     // sort so that the matches and textboxes are in the correct order (by position)
     textboxes.sort((a, b) => a.from - b.from);
     matches.sort((a, b) => a.start - b.start);
-    console.log("textboxes ", textboxes);
-    console.log("matches ", matches);
 
     for(let i = 0; i < matches.length; i++){
       const match = matches[i];
