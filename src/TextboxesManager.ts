@@ -124,6 +124,10 @@ export class TextboxesManager {
         this.ignoreUpdate = new Set<number>();
     }
 
+    setLibraryWidget( library : LibraryWidget){
+        this.libraryWidget = library;
+    }
+
     /**
      * Function to handle when textbox widget inputs are typed into. Updates the textbox in memory and dispatches a new decoration. 
      * 
@@ -184,6 +188,10 @@ export class TextboxesManager {
     private generateTextboxId = (): number => {
         const id = Date.now() + (this.textboxCounter++);
         return id;
+    }
+
+    private generateSharedId (): number {
+        return Date.now()
     }
 
     /**
@@ -483,7 +491,7 @@ export class TextboxesManager {
      * @param spaceBefore - Optional parameter indicating whether the textbox was created with a space before the insertion. 
      */
 
-    private templateTextboxDispatcher(template: Template, line: number, position: number, content: string, spaceBefore?: boolean){
+    private templateTextboxDispatcher(template: Template, line: number, position: number, content: string, sharedId : number, spaceBefore?: boolean){
         // Check to prevent extra textboxes from being created
         if(template.textboxes.find(t => t.line === line && t.from === position)) return;
 
@@ -515,11 +523,11 @@ export class TextboxesManager {
         if(spaceBefore){
             textbox.to += 1;
         }
-        if(spaceBefore){
+        if(spaceBefore){ // TODO: PLEASE CHECK IF THIS NEEDS TO BE HERE
             textbox.to += 1;
         }
         template.textboxes.push(textbox);
-        this.libraryWidget.update()
+        this.libraryWidget?.update()
         console.log("CALLED LIBRAY WIDGET UPDATE")
     }
 
@@ -535,7 +543,7 @@ export class TextboxesManager {
      * @param spaceBefore - Optional parameter indicating whether the textbox was created with a space before the insertion. 
      */
     
-    private async snippetTextboxDispatcher(template: Template, editedSnippet: Snippet, newContent: string, oldContent: string, line: number, sp: number, tp: number, spaceBefore?: boolean){
+    private async snippetTextboxDispatcher(template: Template, editedSnippet: Snippet, newContent: string, oldContent: string, line: number, sp: number, tp: number, sharedId : number, spaceBefore?: boolean){
         const snippets = this.snippetsManager.getSnippets(template.id);
         for(const snippet of snippets){
             let textbox = {
@@ -642,7 +650,7 @@ export class TextboxesManager {
                 }
             }
         }
-        this.libraryWidget.update()
+        this.libraryWidget?.update()
     }
 
     /**
@@ -685,14 +693,16 @@ export class TextboxesManager {
                          const snippetExistingTextbox = this.checkTextboxExists(template!, i, sp, diffs[j + 1].value, snippet.id);
                         // If a textbox doesn't exist, create a new template textbox and dispatch snippet textboxes
                         if(!existingTextbox){
-                            this.templateTextboxDispatcher(template!, i, tp, diff.value);
-                            this.snippetTextboxDispatcher(template!, snippet, diffs[j + 1].value, diff.value, i, sp, tp);  
+                            const sharedId = this.generateSharedId()
+                            this.templateTextboxDispatcher(template!, i, tp, diff.value, sharedId);
+                            this.snippetTextboxDispatcher(template!, snippet, diffs[j + 1].value, diff.value, i, sp, tp, sharedId);  
                         }
                         else if(snippetExistingTextbox){
                             // If a textbox exists but its content is different from the diff's new value, dispatch snippet textboxes
                             // NOTE: This case handles merging textboxes by creating adjacent textboxes that will be merged in snippetTexboxDispatcher()
                             if(snippetExistingTextbox!.content !== diffs[j + 1].value){
-                                this.snippetTextboxDispatcher(template!, snippet, diffs[j + 1].value, diff.value, i, sp, tp);  
+                                const sharedId = this.generateSharedId()
+                                this.snippetTextboxDispatcher(template!, snippet, diffs[j + 1].value, diff.value, i, sp, tp, sharedId);  
                             }
                         }
 
@@ -707,8 +717,9 @@ export class TextboxesManager {
                         console.log(`${diff.value} removed at position ${sp}`);
                         // Check if a textbox exists using both the positions from sp and tp due to potential differences in line length from prior removals/insertions.
                         if(!this.checkTextboxExists(template!, i, sp, "") && (!this.checkTextboxExists(template!, i, tp, ""))){
-                            this.templateTextboxDispatcher(template!, i, tp, diff.value);
-                            this.snippetTextboxDispatcher(template!, snippet, "", diff.value, i, sp, tp);
+                            const sharedId = this.generateSharedId()
+                            this.templateTextboxDispatcher(template!, i, tp, diff.value, sharedId);
+                            this.snippetTextboxDispatcher(template!, snippet, "", diff.value, i, sp, tp, sharedId);
                         }
                         // Only increment the the template pointer
                         tp += diff.value.length - 1;
@@ -727,8 +738,9 @@ export class TextboxesManager {
                     }
 
                     if(!existingTextbox){
-                        this.templateTextboxDispatcher(template!, i, tp, "", spaceBefore);
-                        this.snippetTextboxDispatcher(template!, snippet, token, "", i, sp, tp, spaceBefore);
+                        const sharedId = this.generateSharedId()
+                        this.templateTextboxDispatcher(template!, i, tp, "",  sharedId, spaceBefore);
+                        this.snippetTextboxDispatcher(template!, snippet, token, "", i, sp, tp, sharedId, spaceBefore);
                     }
                     else{
                         // If there is an existing textbox, replace the textbox with the new token value
@@ -849,7 +861,8 @@ export class TextboxesManager {
                 from: t.from,
                 to: t.to,
                 templateId: t.templateId,
-                snippetId: snippet.id
+                snippetId: snippet.id,
+                sharedId: t.sharedId
             }
             template.textboxes.push(textbox);
             textboxMap.get(t.line)!.push(textbox);
