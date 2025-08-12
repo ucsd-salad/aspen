@@ -199,11 +199,11 @@ export class TextboxesManager {
         let textboxes = template.textboxes.filter(t => t.line === line);
 
         if(snippetId){
-                textboxes = textboxes.filter(t => t.snippetId == snippetId);
+            textboxes = textboxes.filter(t => t.snippetId === snippetId);
         }
 
         for(const t of textboxes){
-            if(t.from === position || (t.from <= position && t.to >= position + content.length)){
+            if(t.from === position || (t.from <= position && t.to >= position + content.length) || t.to === position){
                 return t;
             }
         }
@@ -302,14 +302,24 @@ export class TextboxesManager {
      * @param content - The updated content. 
      */
 
-    private async replace(snippet: Snippet, template: Template, line: number, position: number, content: string){
-        // Find the textbox to be updated
-        const textbox = template.textboxes.find(t => t.snippetId === snippet.id && t.line === line && t.from === position);
-        if(textbox){
-            textbox.content = content;
-            textbox.to = textbox.from + content.length;
-            // Remove the old textbox decoration and create a new one
-            requestAnimationFrame(() => this.snippetsManager.removeTextboxDeco(textbox.id, snippet));
+    private async replace(textbox: Textbox, snippet: Snippet, template: Template, line: number, position: number, content: string){
+        const oldContent = textbox.content;
+        textbox.content = content;
+        textbox.to = textbox.from + content.length;
+         // Remove the old textbox decoration and create a new one
+        requestAnimationFrame(() => this.snippetsManager.removeTextboxDeco(textbox.id, snippet));
+        if(oldContent.length === 0){
+            await this.snippetsManager.applyTextboxes(
+            snippet.id,
+            line,
+            [textbox.from, textbox.to + 1],
+            content,
+            textbox.id,
+            false,
+            true
+            );
+        }
+        else{
             await this.snippetsManager.applyTextboxes(
                 snippet.id,
                 line,
@@ -317,9 +327,6 @@ export class TextboxesManager {
                 content,
                 textbox.id
             );
-        }
-        else{
-            console.warn("couldn't find textbox");
         }
     }
 
@@ -707,7 +714,7 @@ export class TextboxesManager {
                 else if(diff.added){
                     // Case 3 : A new token was inserted.
                     console.log(`${diff.value} added at position ${sp}`);
-                    const existingTextbox = this.checkTextboxExists(template!, i, sp, diff.value, snippet.id);
+                    let existingTextbox = this.checkTextboxExists(template!, i, sp, diff.value, snippet.id);
                     // Trim any whitespace to prevent extra spaces from being included in the textbox
                     const token = diff.value.trim();
                     let spaceBefore = false;
@@ -722,7 +729,7 @@ export class TextboxesManager {
                     }
                     else{
                         // If there is an existing textbox, replace the textbox with the new token value
-                        this.replace(snippet, template!, i, sp, token);
+                        this.replace(existingTextbox, snippet, template!, i, sp, token);
                     }
                     sp += diff.value.length;
                     // Incrememnt the template pointer by 2 to normalize

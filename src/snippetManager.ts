@@ -7,7 +7,7 @@
 import { RangeSetBuilder, StateEffect, Range, StateField, Annotation } from '@codemirror/state';
 import { ContentsManager } from "@jupyterlab/services";
 import { TemplatesManager } from './TemplatesManager';
-import { Snippet, Template } from "./types";
+import { Snippet, Textbox } from "./types";
 import {
   Decoration,
   DecorationSet,
@@ -67,11 +67,17 @@ export class SnippetsManager {
     //this.contentsManager = contentsManager;
     /**Purpose: If the template is deleted it will call deleteSnippets */
     document.addEventListener('TemplateDeleted', (event: Event) => {
-    const customEvent = event as CustomEvent;
-    const templateID = customEvent.detail.templateID;
-
-    this.deleteSnippetsByTemplate(templateID);
-  });
+      const customEvent = event as CustomEvent;
+      const templateID = customEvent.detail.templateID;
+      let textboxes : Textbox[] = customEvent.detail.textboxes;
+      const snippetsToRemove = this.getSnippets(templateID);
+      this.deleteSnippetsByTemplate(templateID);
+      
+      for(const snippet of snippetsToRemove){
+        let snippetTextboxes = textboxes.filter(t => t.snippetId === snippet.id);
+        this.removeSnippetTextboxDecos(snippet, snippetTextboxes);
+      }
+    });
   }
 
   /**
@@ -236,9 +242,9 @@ export class SnippetsManager {
       console.warn("Template not found during unsync");
       return;
     }
-
+    const textboxes = template.textboxes.filter(t => t.snippetId === snippetId);
+    this.removeSnippetTextboxDecos(snippet, textboxes);
     template.textboxes = template.textboxes.filter(t => t.snippetId !== snippetId);
-    this.removeSnippetTextboxDecos(template, snippet);
   }
 
   getView(id: string) : EditorView | undefined{
@@ -568,12 +574,11 @@ assignDecorations(view: EditorView): DecorationSet {
   /**
    * Function to delete all textbox decorations in a particular snippet. 
    * 
-   * @param template - The linked template. 
    * @param snippet - The snippet to remove all textbox decorations of. 
+   * @param textboxes - The set of textboxes to remove.
    */
 
-  removeSnippetTextboxDecos(template: Template, snippet: Snippet){
-    const textboxes = template.textboxes.filter(t => t.snippetId === snippet.id);
+  removeSnippetTextboxDecos(snippet: Snippet, textboxes: Textbox[]){
     const targetView = this.getView(snippet.cell_id);
     if(targetView){
       const currDecos = targetView.state.field(textboxStateField);
@@ -594,7 +599,10 @@ assignDecorations(view: EditorView): DecorationSet {
       const validatedDecos = this.validateTextboxes(snippet, updatedDecos) || updatedDecos;
       targetView?.dispatch({
           effects: updateTextboxEffect.of(validatedDecos)
-        });
+      });
+    }
+    else{
+      console.warn("Editor view not found").
     }
   }
 
