@@ -336,6 +336,10 @@ export class TextboxesManager {
     }
 
     private async snippetTextboxDispatcher(template: Template, editedSnippet: Snippet, newContent: string, oldContent: string, line: number, sp: number, tp: number, sharedId : number){
+        if (!this.libraryWidget){
+            console.error("Library widget is null");
+            return;
+        }
         const snippets = this.snippetsManager.getSnippets(template.id);
         for(const snippet of snippets){
             let textbox = {
@@ -382,6 +386,7 @@ export class TextboxesManager {
                 }
             }
         }
+        this.libraryWidget.update()
     }
 
     diffCheck(snippet: Snippet): void{
