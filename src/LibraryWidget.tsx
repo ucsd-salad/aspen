@@ -3,6 +3,7 @@
 import {ReactWidget} from "@jupyterlab/ui-components";
 import * as React from "react";
 import {useState} from "react";
+import { Message } from '@lumino/messaging';
 import "../style/index.css";
 import "../style/base.css";
 import { copyIcon, editIcon, deleteIcon, caretDownIcon, caretRightIcon } from '@jupyterlab/ui-components';
@@ -161,7 +162,6 @@ function Library({
   }
 
   // Function to render textboxes in templates
-  // TODO: fix styling to match textbox widget
   const renderTextboxes = (content: string ) => {
     const parsed = parseTemplate(content);
     return parsed.map((t, i) => {
@@ -171,9 +171,8 @@ function Library({
       else{
         return (
           <input
-            key={`input-${i}`}
-            defaultValue={t.value}
-            readOnly
+            key={`input-${t.value}--${i}`}
+            value={t.value}
             style={{
                backgroundColor: '#cfe1b9',
               border: '2px solid #97a97c',
@@ -322,6 +321,22 @@ export class LibraryWidget extends ReactWidget {
     this.snippetsManager = snippetsManager;
     this.textboxesManager = textboxesManager;
   }
+  
+  handleUpdateLibrary = (event: CustomEvent) => {
+    requestAnimationFrame(() => {
+      this.update();
+    })
+  };
+  
+  onAfterAttach(msg: Message): void {
+    super.onAfterAttach(msg);
+    document.addEventListener('updateLibrary', this.handleUpdateLibrary as EventListener);
+  }
+
+  onBeforeDetach(msg: Message): void {
+    super.onBeforeDetach(msg);
+    document.removeEventListener('updateLibrary', this.handleUpdateLibrary as EventListener);
+  }
 
   async createTemplate(codeSnippet: string): Promise<Template | undefined> {
     const template = await this.templateManager.create(codeSnippet);
@@ -342,11 +357,9 @@ export class LibraryWidget extends ReactWidget {
     this.update();
   }
 
-  // TODO: remove the textboxes that were edited
-  // detects if any edits were made to a textbox. if so we update accordingly!
-  // returns the textboxes that were edited
-  editTemplate = (id: string, newContent: string ) => {
-    //console.log("edit template called");
+  // TODO: update with try-catch changes in main
+  editTemplate = (id: string, newContent: string) => {
+    console.log("edit template called");
     const template = this.templateManager.get(id);
     this.templateManager.edit(id, newContent);
 
@@ -383,8 +396,6 @@ export class LibraryWidget extends ReactWidget {
     // sort so that the matches and textboxes are in the correct order (by position)
     textboxes.sort((a, b) => a.from - b.from);
     matches.sort((a, b) => a.start - b.start);
-    //console.log("textboxes ", textboxes);
-    //console.log("matches ", matches);
 
     for(let i = 0; i < matches.length; i++){
       const match = matches[i];

@@ -193,14 +193,18 @@ export class TemplatesManager {
     }));
   }
 
-    getContent = (id: string): string => {
+    getContent = (id: string, trim?: boolean): string => {
       const template = this.get(id);
       if(!template){
         return "";
       }
       
       let clean = template.content.replace(/{{\s*(.*?)\s*}}/g, '$1');
-      clean = clean.replace(/ +/g, ' ');
+
+      if(trim){
+        // only replace whitespaces of length 1-3 to avoid replacing tabs
+        clean = clean.replace(/(?<! ) {1,3}(?! )/g, ' ');
+      }
       return clean;
     }
 

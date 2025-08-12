@@ -90,6 +90,7 @@
   width: 98%;
   text-wrap: nowrap;
   display: block;
+  tab-size: 4;
 }
 
 .template-snippet {
