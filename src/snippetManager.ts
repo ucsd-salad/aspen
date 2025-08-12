@@ -52,6 +52,7 @@ export class SnippetsManager {
   //private contentsManager : ContentsManager;
   private templatesManager : TemplatesManager;
   private textboxMap: Map<number, Range<Decoration>>; /** Map to help track textbox decorations for updates */
+
   /**
    * Initializes a new instance of the SnippetsManager
    */
@@ -143,8 +144,7 @@ export class SnippetsManager {
       }
       return keep;
     });
-
-    console.log(`Snippets remaining after delete:`, this.snippetTracker);
+    // console.log(`Snippets remaining after delete:`, this.snippetTracker);
   }
 
   //UNLESS I MAKE UPDATE TAKE IN ANOTHER VARABLE BEING EXIT SNIPPET AND IF ITS TRUE THEN DONT EXPAND AND SAME WITH THE OTHER THING???
@@ -372,7 +372,7 @@ assignDecorations(view: EditorView): DecorationSet {
    * the `textboxMap` has a valid textbox ID. 
    * @param snippet - The snippet where textboxes are being validated. Used to get the `EditorView`. 
    * @param decoset - Optional parameter to pass in the current `DecorationSet,` set of textbox decorations in the editor.
-   * @returns 
+   * @returns The updated `DecorationSet` to be dispatched.
    */
 
   private validateTextboxes(snippet: Snippet, decoset?: DecorationSet): DecorationSet | undefined {
@@ -391,7 +391,6 @@ assignDecorations(view: EditorView): DecorationSet {
     this.textboxMap.forEach((deco, id) => {
       // const widget = deco.value.spec.widget as TextboxWidget;
       if(!validTextboxIds.has(id)){
-        console.log("id to remove: ", id);
         toRemove.push(id);
       }
     });
@@ -422,15 +421,14 @@ assignDecorations(view: EditorView): DecorationSet {
    * @param charRange - The character range ([from, to]) of the textbox that is being dispatched.
    * @param content - The content of the textbox that is being dispatched.
    * @param textboxId - The ID of the textbox that is being dispatched.
-   * @param insert - Optional flag indicating if the textbox is from an insertion and updates the document accordingly.
-   * @param remove - Optional flag indicating if the textbox is from a removal and updates the document accordingly.
+   * @param insert - Optional flag indicating whether space/spaces need to be inserted in the line to create space for the textbox.
    * @param updateDoc - Optional flag indicating whether the changes dispatched should update the document or not. If `true`, the transaction is annotated with the annotation `UpdateDocument`. If 'false', the transaction is annotated with the annotation `InternalUpdate` which prevents the document from updating.
    */
 
-  async applyTextboxes(snippetId: string, line: number, charRange: number[], content: string, textboxId: number, insert?: boolean, remove?: boolean, updateDoc?: boolean) {
+  async applyTextboxes(snippetId: string, line: number, charRange: number[], content: string, textboxId: number, insert?: boolean, updateDoc?: boolean) {
     const snippet = this.snippetTracker.find(s => s.id === snippetId);
     const targetView = this.getView(snippet!.cell_id);
-    
+
     if (!snippet || !targetView) {
       return Decoration.none;
     }
@@ -441,14 +439,8 @@ assignDecorations(view: EditorView): DecorationSet {
         
         const doc = targetView.state.doc;
         const targetLine = doc.line(snippet.start_line + line);
-        const from = targetLine.from + charRange[0];
+        let from = targetLine.from + charRange[0];
         let to = targetLine.from + charRange[1];
-        const nextChar = doc.sliceString(to, to + 1);
-
-        // Safety check to ensure to value doesn't replace content from the next line
-        if(nextChar === "\n") {
-          to = targetLine.to;
-        }
 
         // Remove the old decoration if there's any
         const oldDeco = this.textboxMap.get(textboxId);
@@ -463,33 +455,52 @@ assignDecorations(view: EditorView): DecorationSet {
           }
         });
 
-        let docChange = {from, to, insert: content};
-        if(content.length === 0) {
-          // Another safety check to ensure to value doesn't replace content from the next line
-          to = Math.min(to, targetLine.to);
-          if(insert){
-            // If the textbox was from an insertion, insert two spaces for the textbox
-            docChange = {from: to, to: to, insert: "  "};
+        // Based on the case, either insert one space or two spaces for textboxes created from insertions
+        let docChange;
+        if(insert){
+          if(charRange[0] !== charRange[1]){
+            if(!updateDoc){
+              docChange = {from: from, to: to, insert: " "};
+            }
+            else{
+              docChange = {from: from - 1, to: from - 1, insert: "  "};
+            }
           }
-          else if(remove){
-            // If the textbox was from a removal, only insert a singular space for the textbox
-            docChange = {from: to, to: to, insert: " "};
+          else{
+            docChange = {from: from, to: to, insert: " "};
           }
-        }        
+        }
 
-        const newFrom = from;
+        // This case is only for when the input of a textbox widget is changed, which in turn should update the doc with its new value
+        if(updateDoc && !insert){
+          docChange = {from: from, to: to, insert: content};
+        }
+
+        let newTargetLineTo = targetLine.to;
+        if(docChange){
+          docChange.from = Math.max(docChange.from, targetLine.from);
+          docChange.to = Math.min(docChange.to, targetLine.to);
+
+          newTargetLineTo += docChange.insert.length;
+        }
+
+        let newFrom = from;
         let newTo = from + content.length;
-        
+
         // Increment to value to prevent range errors
-        if (content.length == 0) {
+        if (newFrom === newTo) {
           newTo += 1;
         }
-        
+
         // Handles special case with insertions capturing an extra space
         if (content.charAt(1) === ' ' && content.length === 2) {
           content = content.slice(0, 1);
           newTo -= 1;
         }
+
+        // Extra check to make sure the ranges aren't out of bounds
+        newFrom = Math.max(newFrom, targetLine.from);
+        newTo = Math.min(newTo, newTargetLineTo);
 
         const newDeco = Decoration.replace({
           widget: new TextboxWidget(content, newFrom, newTo, textboxId, snippet),
@@ -499,13 +510,10 @@ assignDecorations(view: EditorView): DecorationSet {
         updatedDecos = updatedDecos.update({
           add: [newDeco]
         });
-
-        // console.log("newDeco: ", newDeco.value.spec.widget);
-
+        
         this.textboxMap.set(textboxId, newDeco);
 
         const validatedDecos = this.validateTextboxes(snippet, updatedDecos) || updatedDecos;
-
         if(updateDoc){
           targetView.dispatch({
             changes: docChange,
@@ -549,7 +557,7 @@ assignDecorations(view: EditorView): DecorationSet {
         this.textboxMap.delete(id);
 
         const validatedDecos = this.validateTextboxes(snippet, updatedDecos) || updatedDecos;
-        
+
         targetView?.dispatch({
           effects: updateTextboxEffect.of(validatedDecos)
         });
