@@ -484,8 +484,12 @@ export class LibraryWidget extends ReactWidget {
           
           //TODO: REPLACE THE NEW TEMPLATE TEXTBOX CONTENT WITH THE SNIPPET TEMPLATE TEXTBOX CONTENT!
           //TODO: correctly apply the new textbox to the entire line as a whole
-          newTemplateContent[index] = newTemplateContent[index]
-            .replace("{{" + innerContent + "}}", correspondingSnippetTextbox.content)
+          
+          // MASS UPDATE CASE!
+          newTemplateContent[index] = newTemplateContent[index].replace("{{" + innerContent + "}}", innerContent)
+
+          // DEFAULT PARAMETERS CASE!
+         // newTemplateContent[index] = newTemplateContent[index].replace("{{" + innerContent + "}}", correspondingSnippetTextbox.content)
         }
       })
       formattedTemplateContent.push({snippetId : snippet.id , templateContent : newTemplateContent.join("\n")});
