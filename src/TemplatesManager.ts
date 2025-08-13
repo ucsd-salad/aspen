@@ -163,6 +163,46 @@ export class TemplatesManager {
     });
   }
   
+  removeTextboxDeco(templateId : string , textboxId : number, line : number, innerContent : string) {
+      const template = this.get(templateId);
+
+      if (!template) {
+        console.error("Invalid template fetch - removeTextboxDeco")
+        return
+      }
+
+      const templateContent = template.content.split("\n");
+
+      templateContent.forEach((lineContent, index) => {
+          if (index == line) {
+            console.log("FOUND THE LINE!")
+            const regex = new RegExp(`{{\\s*${innerContent}\\s*}}`, 'g');
+            templateContent[index] = lineContent.replace(regex, innerContent);
+          }
+      })
+      // TODO: NOT WORKING
+      const toKey = (v: string | number): string => v.toString();
+
+      this.templates = this.templates.map(t => {
+        if (toKey(t.id) === toKey(templateId)) {
+          return {
+            ...t,
+            textboxes: (t.textboxes ?? []).filter(tb => toKey(tb.id) !== toKey(textboxId))
+          };
+        }
+        return t;
+      });
+      
+      // log the UPDATED template, not a stale reference
+      const updated = this.templates.find(t => toKey(t.id) === toKey(templateId));
+      console.log("TEMPLATE TEXTBOXES AFTER PROPER REMOVAL", updated?.textboxes);
+      
+
+      console.log("TEMPLATE TEXTBOXES AFTER PROPER REMOVAL", template.textboxes)
+      this.edit(templateId, templateContent.join("\n"))
+  }
+
+
   /**
    * Generates a random color for the specific template and its
    * corresponding snippets

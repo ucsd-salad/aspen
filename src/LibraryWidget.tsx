@@ -122,9 +122,9 @@ function Library({
   const handleEditConfirm = (id: string) => {
     //console.log("finally confirming edit.... gdtting out of Edit Mode! ", newContent)
     if (newContent.trim() !== "") {
-      
-      const newContentFormatted = textboxEdit(id, newContent.trim()); // editing the new content and reformatting it into a state that we can pass into sncTemplate()
       editTemplate(id, newContent.trim()); // editing the template directly with the new content
+      const newContentFormatted = textboxEdit(id, newContent.trim()); // editing the new content and reformatting it into a state that we can pass into sncTemplate()
+      //editTemplate(id, newContent.trim()); // editing the template directly with the new content
       
       if (!newContentFormatted){
         console.log("RETURN of newContentFormatted is UNDEFINED")
@@ -493,11 +493,17 @@ export class LibraryWidget extends ReactWidget {
             sharedId : filteredOldTextboxes[i].sharedId
           })
           
-          //TODO: REPLACE THE NEW TEMPLATE TEXTBOX CONTENT WITH THE SNIPPET TEMPLATE TEXTBOX CONTENT!
-          //TODO: correctly apply the new textbox to the entire line as a whole
           
           // MASS UPDATE CASE!
-          //newTemplateContent[index] = newTemplateContent[index].replace("{{" + innerContent + "}}", innerContent)
+          
+          /** 
+          newTemplateContent[index] = newTemplateContent[index].replace("{{" + innerContent + "}}", innerContent)
+          this.snippetsManager.removeTextboxDeco(correspondingSnippetTextbox.id , snippet)
+          if (correspondingTemplateTextbox){
+            console.log("REMOVING TEXTBOX FROM TEMPLATE NOW!")
+            this.templateManager.removeTextboxDeco(correspondingTemplateTextbox.templateId, correspondingTemplateTextbox.id , correspondingTemplateTextbox.line , innerContent)
+            this.update()
+          } */
 
           // DEFAULT PARAMETERS CASE!
           newTemplateContent[index] = newTemplateContent[index].replace("{{" + innerContent + "}}", correspondingSnippetTextbox.content)
