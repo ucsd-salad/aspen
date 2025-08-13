@@ -245,7 +245,6 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
           // update snippets
           snippetsManager.update(update.view, update);
           this.decorations = snippetsManager.assignDecorations(update.view);
-
           update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
             // Call updateTextboxes() and diffCheck() if the update wasn't annotated with InternalUpdate to prevent excessive updates
             if(!update.transactions.some(tr => tr.annotation(InternalUpdate))){
@@ -262,7 +261,6 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, textboxesM
               for(const snippet of editedSnippets){
                 if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line &&
                 (!isWhiteSpace) && (!update.transactions.some(tr => tr.annotation(UpdateDocument)))) {
-                  console.log("the update was", inserted.toString());
                   textboxesManager.diffCheck(snippet);
                 }
               }

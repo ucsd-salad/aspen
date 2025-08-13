@@ -602,7 +602,7 @@ assignDecorations(view: EditorView): DecorationSet {
       });
     }
     else{
-      console.warn("Editor view not found").
+      console.warn("Editor view not found")
     }
   }
 
