@@ -148,8 +148,8 @@ function Library({
             key={`input-${t.value}--${i}`}
             value={t.value}
             style={{
-               backgroundColor: '#cfe1b9',
-              border: '2px solid #97a97c',
+               backgroundColor: '#e3e3e3ff',
+              border: '2px solid #949494ff',
               borderRadius: '4px',
               padding: '1px 4px',
               fontSize: 'inherit',
@@ -330,59 +330,62 @@ export class LibraryWidget extends ReactWidget {
     this.update();
   }
 
-  // TODO: update with try-catch changes in main
-  editTemplate = (id: string, newContent: string) => {
-    console.log("edit template called");
-    const template = this.templateManager.get(id);
-    this.templateManager.edit(id, newContent);
+editTemplate = async (id: string, newContent: string) : Promise<void> => {
+    try {
+      await(() => {
+        const template = this.templateManager.get(id);
+        this.templateManager.edit(id, newContent);
 
-    // find all placeholders ({{}}) by line
-    const lines = newContent.split("\n");
-    let matches: {
-      line: number,
-      start: number,
-      end: number,
-      content: string
-    }[] = [];
-    console.log("lines ", lines);
-    lines.forEach((str, line) => {
-      const regex = /{{\s*(.*?)\s*}}/g;
-      let match: RegExpExecArray | null;
-      while((match = regex.exec(str)) !== null){
-        matches.push({
-          line: line,
-          start: match.index,
-          end: match.index + match[1].length,
-          content: match[1].trim(),
-        })
-      }
-    });
+        // find all placeholders ({{}}) by line
+        const lines = newContent.split("\n");
+        let matches: {
+          line: number,
+          start: number,
+          end: number,
+          content: string
+        }[] = [];
+        console.log("lines ", lines);
+        lines.forEach((str, line) => {
+          const regex = /{{\s*(.*?)\s*}}/g;
+          let match: RegExpExecArray | null;
+          while((match = regex.exec(str)) !== null){
+            matches.push({
+              line: line,
+              start: match.index,
+              end: match.index + match[1].length,
+              content: match[1].trim(),
+            })
+          }
+        });
 
-    // filter through textbox tracker to find all textboxes in the template
-    const textboxes = template!.textboxes.filter(t => !t.snippetId);
-    if(textboxes.length != matches.length){
-      console.warn("The number of textboxes in the template doesn't match the tracker");
-      return;
+        // filter through textbox tracker to find all textboxes in the template
+        const textboxes = template!.textboxes.filter(t => !t.snippetId);
+        if(textboxes.length != matches.length){
+          console.warn("The number of textboxes in the template doesn't match the tracker");
+          return;
+        }
+
+        // sort so that the matches and textboxes are in the correct order (by position)
+        textboxes.sort((a, b) => a.from - b.from);
+        matches.sort((a, b) => a.start - b.start);
+
+        for(let i = 0; i < matches.length; i++){
+          const match = matches[i];
+          const textbox = textboxes[i];
+
+          // if the content is different from the old textbox value -> update
+          if(textbox && textbox.content !== match.content){
+              // const old = textbox.content;
+              textbox.from = match.start;
+              textbox.to = match.end;
+              textbox.content = match.content; 
+          }
+        }
+        this.update();
+      });
+    } catch ( error : unknown ){
+      console.error("Failed to edit template - LibWidget call", error);
     }
-
-    // sort so that the matches and textboxes are in the correct order (by position)
-    textboxes.sort((a, b) => a.from - b.from);
-    matches.sort((a, b) => a.start - b.start);
-
-    for(let i = 0; i < matches.length; i++){
-      const match = matches[i];
-      const textbox = textboxes[i];
-
-      // if the content is different from the old textbox value -> update
-      if(textbox && textbox.content !== match.content){
-          // const old = textbox.content;
-          textbox.from = match.start;
-          textbox.to = match.end;
-          textbox.content = match.content; 
-      }
-    }
-    this.update();
-    console.log("updated textbox tracker after editTemplate", template!.textboxes);
   }
 
   toggleTemplateColor = (id: string) => {
