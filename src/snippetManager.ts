@@ -7,7 +7,7 @@
 import { RangeSetBuilder, StateEffect, Range, StateField, Annotation } from '@codemirror/state';
 import { ContentsManager } from "@jupyterlab/services";
 import { TemplatesManager } from './TemplatesManager';
-import { Snippet, Template } from "./types";
+import { Snippet, Template, Textbox } from "./types";
 import { FormattedContent } from './LibraryWidget';
 import {
   Decoration,
@@ -15,7 +15,6 @@ import {
   EditorView,
   ViewUpdate
 } from '@codemirror/view';
-import { TextboxWidget } from './TextboxesManager';
 import { getTriggeredByCtrlEnter, setTriggeredByCtrlEnter } from './customkeyBinds';
 
 /**
@@ -68,11 +67,17 @@ export class SnippetsManager {
     //this.contentsManager = contentsManager;
     /**Purpose: If the template is deleted it will call deleteSnippets */
     document.addEventListener('TemplateDeleted', (event: Event) => {
-    const customEvent = event as CustomEvent;
-    const templateID = customEvent.detail.templateID;
-
-    this.deleteSnippetsByTemplate(templateID);
-  });
+      const customEvent = event as CustomEvent;
+      const templateID = customEvent.detail.templateID;
+      let textboxes : Textbox[] = customEvent.detail.textboxes;
+      const snippetsToRemove = this.getSnippets(templateID);
+      this.deleteSnippetsByTemplate(templateID);
+      
+      for(const snippet of snippetsToRemove){
+        let snippetTextboxes = textboxes.filter(t => t.snippetId === snippet.id);
+        this.removeSnippetTextboxDecos(snippet, snippetTextboxes);
+      }
+    });
   }
 
   /**
@@ -237,9 +242,9 @@ export class SnippetsManager {
       console.warn("Template not found during unsync");
       return;
     }
-
+    const textboxes = template.textboxes.filter(t => t.snippetId === snippetId);
+    this.removeSnippetTextboxDecos(snippet, textboxes);
     template.textboxes = template.textboxes.filter(t => t.snippetId !== snippetId);
-    this.removeSnippetTextboxDecos(template, snippet);
   }
 
   getView(id: string) : EditorView | undefined{
@@ -382,7 +387,7 @@ assignDecorations(view: EditorView): DecorationSet {
    * @returns The updated `DecorationSet` to be dispatched.
    */
 
-  private validateTextboxes(snippet: Snippet, decoset?: DecorationSet): DecorationSet | undefined {
+  private validateHighlights(snippet: Snippet, decoset?: DecorationSet): DecorationSet | undefined {
     const targetView = this.getView(snippet.cell_id);
     if (!targetView) return undefined;
 
@@ -407,18 +412,27 @@ assignDecorations(view: EditorView): DecorationSet {
     }
 
     toRemove.forEach(id => {
-      TextboxWidget.destroyWidget(id);
       this.textboxMap.delete(id);
     });
 
     updatedDecos = updatedDecos.update({
       filter: (from, to, value) => {
-        const widget = value.spec.widget as TextboxWidget;
-        return !toRemove.includes(widget.id);
+        return !toRemove.includes(value.spec.textboxId);
       }
     });
+
     return updatedDecos;
-}
+  }
+
+  private hexToRgba(hex: string): string {
+    hex = hex.replace(/^#/, '');
+
+    const r = parseInt(hex.slice(0, 2), 16);
+    const g = parseInt(hex.slice(2, 4), 16);
+    const b = parseInt(hex.slice(4, 6), 16);
+
+    return `rgba(${r}, ${g}, ${b}, 0.4`;
+  }
 
   /**
    * Function to dispatch textbox decorations in a particular `EditorView`/cell. Updates document content when needed. 
@@ -432,7 +446,7 @@ assignDecorations(view: EditorView): DecorationSet {
    * @param updateDoc - Optional flag indicating whether the changes dispatched should update the document or not. If `true`, the transaction is annotated with the annotation `UpdateDocument`. If 'false', the transaction is annotated with the annotation `InternalUpdate` which prevents the document from updating.
    */
 
-  async applyTextboxes(snippetId: string, line: number, charRange: number[], content: string, textboxId: number, insert?: boolean, updateDoc?: boolean) {
+  async applyTextboxes(snippetId: string, template: Template, line: number, charRange: number[], textboxId: number, updateDoc?: boolean) {
     const snippet = this.snippetTracker.find(s => s.id === snippetId);
     const targetView = this.getView(snippet!.cell_id);
 
@@ -449,92 +463,58 @@ assignDecorations(view: EditorView): DecorationSet {
         let from = targetLine.from + charRange[0];
         let to = targetLine.from + charRange[1];
 
-        // Remove the old decoration if there's any
         const oldDeco = this.textboxMap.get(textboxId);
         if(oldDeco){
-          TextboxWidget.destroyWidget(textboxId);
+          this.textboxMap.delete(textboxId);
         }
 
         let updatedDecos = currDecos.update({
           filter: (from, to, value) => {
-            const widget = value.spec.widget as TextboxWidget;
-            return widget.id !== textboxId;
+            return value.spec.textboxId !== textboxId;
           }
         });
 
-        // Based on the case, either insert one space or two spaces for textboxes created from insertions
         let docChange;
-        if(insert){
+        if(updateDoc){
           if(charRange[0] !== charRange[1]){
-            if(!updateDoc){
-              docChange = {from: from, to: to, insert: " "};
-            }
-            else{
-              docChange = {from: from - 1, to: from - 1, insert: "  "};
-            }
+            docChange = {from: from - 1, to: from - 1, insert: "  "};
           }
           else{
             docChange = {from: from, to: to, insert: " "};
+            to += 1;
           }
         }
 
-        // This case is only for when the input of a textbox widget is changed, which in turn should update the doc with its new value
-        if(updateDoc && !insert){
-          docChange = {from: from, to: to, insert: content};
+        const newTargetLineTo = docChange ? targetLine.to + docChange.insert.length : targetLine.to;
+
+        if(to > newTargetLineTo){
+          to -= 1 
+          if(from === to){
+            from -= 1;
+          }
         }
 
-        let newTargetLineTo = targetLine.to;
-        if(docChange){
-          docChange.from = Math.max(docChange.from, targetLine.from);
-          docChange.to = Math.min(docChange.to, targetLine.to);
+        const color = this.hexToRgba(template.color) || '#7a7a7a83'
 
-          newTargetLineTo += docChange.insert.length;
-        }
+        const newDeco = Decoration.mark({
+          attributes: {
+            style : `background-color: ${color}`
+          },
+          inclusive: false,
+          textboxId: textboxId
+        }).range(from, to);
 
-        let newFrom = from;
-        let newTo = from + content.length;
-
-        // Increment to value to prevent range errors
-        if (newFrom === newTo) {
-          newTo += 1;
-        }
-
-        // Handles special case with insertions capturing an extra space
-        if (content.charAt(1) === ' ' && content.length === 2) {
-          content = content.slice(0, 1);
-          newTo -= 1;
-        }
-
-        // Extra check to make sure the ranges aren't out of bounds
-        newFrom = Math.max(newFrom, targetLine.from);
-        newTo = Math.min(newTo, newTargetLineTo);
-
-        const newDeco = Decoration.replace({
-          widget: new TextboxWidget(content, newFrom, newTo, textboxId, snippet),
-          side: 1,
-          inclusive: false
-        }).range(newFrom, newTo);
         updatedDecos = updatedDecos.update({
           add: [newDeco]
         });
-        
+  
         this.textboxMap.set(textboxId, newDeco);
 
-        const validatedDecos = this.validateTextboxes(snippet, updatedDecos) || updatedDecos;
-        if(updateDoc){
-          targetView.dispatch({
-            changes: docChange,
-            effects: updateTextboxEffect.of(validatedDecos),
-            annotations: UpdateDocument.of(true)
-          });
-        }
-        else{
-          targetView.dispatch({
-            changes: docChange,
-            effects: updateTextboxEffect.of(validatedDecos),
-            annotations: InternalUpdate.of(true)
-          });
-        }
+        const validatedDecos = this.validateHighlights(snippet, updatedDecos) || updatedDecos;
+        targetView.dispatch({
+          effects: updateTextboxEffect.of(validatedDecos),
+          changes: docChange
+        });
         resolve(validatedDecos);
       });
     });
@@ -550,20 +530,18 @@ assignDecorations(view: EditorView): DecorationSet {
   removeTextboxDeco(id: number, snippet: Snippet){
     const targetView = this.getView(snippet.cell_id);
     if(targetView){
-      TextboxWidget.destroyWidget(id);
       const currDecos = targetView.state.field(textboxStateField);
       let updatedDecos = currDecos
       const deco = this.textboxMap.get(id);
       if(deco){
         updatedDecos = updatedDecos.update({
           filter: (from, to, value) => {
-            const widget = value.spec.widget as TextboxWidget;
-            return widget.id !== id;
+            return value.spec.textboxId !== id;
           }
         });
         this.textboxMap.delete(id);
 
-        const validatedDecos = this.validateTextboxes(snippet, updatedDecos) || updatedDecos;
+        const validatedDecos = this.validateHighlights(snippet, updatedDecos) || updatedDecos;
 
         targetView?.dispatch({
           effects: updateTextboxEffect.of(validatedDecos)
@@ -575,33 +553,33 @@ assignDecorations(view: EditorView): DecorationSet {
   /**
    * Function to delete all textbox decorations in a particular snippet. 
    * 
-   * @param template - The linked template. 
    * @param snippet - The snippet to remove all textbox decorations of. 
+   * @param textboxes - The set of textboxes to remove.
    */
 
-  removeSnippetTextboxDecos(template: Template, snippet: Snippet){
-    const textboxes = template.textboxes.filter(t => t.snippetId === snippet.id);
+  removeSnippetTextboxDecos(snippet: Snippet, textboxes: Textbox[]){
     const targetView = this.getView(snippet.cell_id);
     if(targetView){
       const currDecos = targetView.state.field(textboxStateField);
       let updatedDecos = currDecos;
       for(const t of textboxes){
-        TextboxWidget.destroyWidget(t.id);
         const deco = this.textboxMap.get(t.id);
         if(deco){
         updatedDecos = updatedDecos.update({
           filter: (from, to, value) => {
-            const widget = value.spec.widget as TextboxWidget;
-            return widget.id !== t.id;
+            return value.spec.textboxId !== t.id;
           }
         });
         this.textboxMap.delete(t.id);
         }
       }
-      const validatedDecos = this.validateTextboxes(snippet, updatedDecos) || updatedDecos;
+      const validatedDecos = this.validateHighlights(snippet, updatedDecos) || updatedDecos;
       targetView?.dispatch({
           effects: updateTextboxEffect.of(validatedDecos)
-        });
+      });
+    }
+    else{
+      console.warn("Editor view not found")
     }
   }
 

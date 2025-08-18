@@ -9,7 +9,7 @@ import {
   ViewUpdate,
   keymap
 } from '@codemirror/view';
-import { SnippetsManager, textboxStateField, InternalUpdate, UpdateDocument } from './snippetManager';
+import { SnippetsManager, textboxStateField } from './snippetManager';
 import { TextboxesManager } from './TextboxesManager';
 import { Snippet } from './types';import { defaultKeymap} from '@codemirror/commands';
 import { customKeymap } from './customkeyBinds';
@@ -254,24 +254,12 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
           
           console.log("MADE IT PAST THE RETURN")
           update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
-            // Call updateTextboxes() and diffCheck() if the update wasn't annotated with InternalUpdate to prevent excessive updates
-            if(!update.transactions.some(tr => tr.annotation(InternalUpdate))){
-              for(const snippet of editedSnippets){
-                textboxesManager.updateTextboxes(snippet, update, this.view);
-              }
+            for(const snippet of editedSnippets){
+              textboxesManager.updateTextboxes(snippet, update, this.view);
 
-              // Don't call diffCheck if the update inserted a whitespace
               const isWhiteSpace = inserted.length > 0 && /^[ \t\r\n]*$/.test(inserted.toString());
-              // const isDelete = inserted.length === 0 && (toA - fromA) > 0;
-
-              // diffCheck() called when there's an update to the document and the cursor is within the snippet
-              // UpdateDocument annotation used to update textboxes without calling diffCheck (to prevent excessive textbox creation)
-              for(const snippet of editedSnippets){
-                if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line &&
-                (!isWhiteSpace) && (!update.transactions.some(tr => tr.annotation(UpdateDocument)))) {
-                  console.log("the update was", inserted.toString());
-                  textboxesManager.diffCheck(snippet);
-                }
+              if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line && (!isWhiteSpace)) {
+                textboxesManager.diffCheck(snippet, inserted.toString());
               }
             }
           });

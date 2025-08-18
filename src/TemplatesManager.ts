@@ -85,12 +85,12 @@ export class TemplatesManager {
 
     // Filter out the template with the specified ID
     this.templates = this.templates.filter(template => template.id !== templateId);
-
+    
     // Delete the corresponding JSON file
     this.contentsManager.delete(`/snippets/${template.name}.json`).then(() => {
       // console.log(`Successfully deleted template ${template.name} ${templateId}`);
       document.dispatchEvent(new CustomEvent('TemplateDeleted', {
-        detail: {templateID: templateId}
+        detail: {templateID: templateId, textboxes: template.textboxes}
       }));
     }).catch((error: unknown) => {
       console.error(`Failed to delete template ${template.name} ${templateId}`, error);

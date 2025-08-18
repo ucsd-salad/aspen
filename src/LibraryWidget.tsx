@@ -174,8 +174,8 @@ function Library({
             key={`input-${t.value}--${i}`}
             value={t.value}
             style={{
-               backgroundColor: '#cfe1b9',
-              border: '2px solid #97a97c',
+               backgroundColor: '#e3e3e3ff',
+              border: '2px solid #949494ff',
               borderRadius: '4px',
               padding: '1px 4px',
               fontSize: 'inherit',
@@ -307,6 +307,7 @@ function Library({
  * 
  * This class manages the template connection as well as renders the Library react component
  */
+
 export class LibraryWidget extends ReactWidget {
   templateManager: TemplatesManager;
   snippetsManager: SnippetsManager;
@@ -357,49 +358,47 @@ export class LibraryWidget extends ReactWidget {
     this.update();
   }
 
-  // TODO: update with try-catch changes in main
-  editTemplate = (id: string, newContent: string) => {
-    console.log("edit template called");
-    const template = this.templateManager.get(id);
-    this.templateManager.edit(id, newContent);
+editTemplate = async (id: string, newContent: string) : Promise<void> => {
+    try {
+      await(() => {
+        const template = this.templateManager.get(id);
+        this.templateManager.edit(id, newContent);
+        
+        // find all placeholders ({{}}) by line
+        const lines = newContent.split("\n");
+        let matches: {
+          line: number,
+          start: number,
+          end: number,
+          content: string
+        }[] = [];
 
-    // find all placeholders ({{}}) by line
-    const lines = newContent.split("\n");
-    //console.log("SPLIT ", lines);
-    let matches: {
-      line: number,
-      start: number,
-      end: number,
-      content: string
-    }[] = [];
-    //console.log("lines ", lines);
-    lines.forEach((str, line) => {
-      const regex = /{{\s*(.*?)\s*}}/g;
-      let match: RegExpExecArray | null;
-      while((match = regex.exec(str)) !== null){
-        matches.push({
-          line: line,
-          start: match.index,
-          end: match.index + match[1].length,
-          content: match[1].trim(),
-        })
-      }
-    });
+        lines.forEach((str, line) => {
+          const regex = /{{\s*(.*?)\s*}}/g;
+          let match: RegExpExecArray | null;
+          while((match = regex.exec(str)) !== null){
+            matches.push({
+              line: line,
+              start: match.index,
+              end: match.index + match[1].length,
+              content: match[1].trim(),
+            });
+          }});
 
-    // filter through textbox tracker to find all textboxes in the template
-    const textboxes = template!.textboxes.filter(t => !t.snippetId);
-    if(textboxes.length != matches.length){
-      console.warn("The number of textboxes in the template doesn't match the tracker");
-      return;
-    }
+        // filter through textbox tracker to find all textboxes in the template
+        const textboxes = template!.textboxes.filter(t => !t.snippetId);
+        if(textboxes.length != matches.length){
+          console.warn("The number of textboxes in the template doesn't match the tracker");
+          return;
+        }
 
-    // sort so that the matches and textboxes are in the correct order (by position)
-    textboxes.sort((a, b) => a.from - b.from);
-    matches.sort((a, b) => a.start - b.start);
+        // sort so that the matches and textboxes are in the correct order (by position)
+        textboxes.sort((a, b) => a.from - b.from);
+        matches.sort((a, b) => a.start - b.start);
 
-    for(let i = 0; i < matches.length; i++){
-      const match = matches[i];
-      const textbox = textboxes[i];
+        for(let i = 0; i < matches.length; i++){
+          const match = matches[i];
+          const textbox = textboxes[i];
 
       // if the content is different from the old textbox value -> update
       if(textbox && textbox.content !== match.content){
@@ -410,7 +409,10 @@ export class LibraryWidget extends ReactWidget {
       }
     }
     this.update();
-    //console.log("updated textbox tracker after editTemplate", template!.textboxes);
+    });
+    } catch ( error : unknown ){
+      console.error("Failed to edit template - LibWidget call", error);
+    }
   }
 
   textboxEdited = (templateId : string, newContent : string) : FormattedContent[] | undefined  => {
@@ -477,23 +479,19 @@ export class LibraryWidget extends ReactWidget {
           .find(textbox => !textbox.snippetId && textbox.line == index && textbox.sharedId == filteredOldTextboxes[i].sharedId)
           const correspondingSnippetTextbox = template.textboxes
           .find(textbox => textbox.snippetId == snippet.id && textbox.line == index && textbox.sharedId == correspondingTemplateTextbox?.sharedId)
-          
-          
+                
           if (!correspondingSnippetTextbox){
             console.log("could not find the corresponding snippet textbox");
             continue;
           }
 
           console.log("CORRESPONDING SNIPPET TEXTBOX" , correspondingSnippetTextbox)
-
-
           console.log(`This textbox was edited! , ${innerContent} + ${filteredOldTextboxes[i].innerContent}`);
           editedTextboxes.push({
             newTextboxContent : innerContent,
             sharedId : filteredOldTextboxes[i].sharedId
-          })
-          
-          
+          });
+           
           // MASS UPDATE CASE!
           
           /** 
@@ -514,7 +512,7 @@ export class LibraryWidget extends ReactWidget {
 
     console.log("FORMATTED TEMPLATE CONTENT ", formattedTemplateContent)
     return formattedTemplateContent;
-  }
+    }
 
   toggleTemplateColor = (id: string) => {
     this.templateManager.toggleTemplateColor(id);
