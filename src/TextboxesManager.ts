@@ -218,7 +218,6 @@ export class TextboxesManager {
         return sp
     }
 
-
     /**
      * Helper function to normalize the positions of placeholders when an empty textbox is added to the template.
      * In templates, empty textboxes come from insertion diffs and result in an offset of 1-2 characters depending on what was inserted.
@@ -422,6 +421,7 @@ export class TextboxesManager {
                         textbox.id,
                         true
                     );
+                    textbox.to += 1;
                 }
                 else{
                     await this.snippetsManager.applyTextboxes(
