@@ -80,10 +80,10 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
             return;
           }
 
-        const cellId = getCellIdFromEditor(currentView!);
+          const cellId = getCellIdFromEditor(currentView!);
           if (!cellId){ return; }
 
-        const notebookId : string = notebookTracker.currentWidget.context.path
+          const notebookId : string = notebookTracker.currentWidget.context.path
           snippetsManager.update(cellId,currentView!);
           snippetsManager.create(currentView!, startLine, endLine, templateID, droppedText, notebookId, cellId);
           snippetsManager.assignDecorations(currentView!, cellId);
@@ -97,8 +97,9 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
           }, 10);
 
      });
-    }
-
+     
+     
+  }
   const viewPlugin = ViewPlugin.fromClass(
     class {
       /** The current set of decorations in the editor */
