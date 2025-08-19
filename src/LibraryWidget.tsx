@@ -39,6 +39,7 @@ function Library({
     });
     return initExpandedTemplates;
   });
+
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [newName, setNewName] = useState<string>("");
   const [editingId, setEditingId] = useState<string | null>(null);
