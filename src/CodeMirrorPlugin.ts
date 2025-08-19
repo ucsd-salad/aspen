@@ -94,8 +94,8 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
           selection: { anchor: cursorPos },
           scrollIntoView: true
         });
+          }, 10);
 
-      }, 10);
      });
      
      
