@@ -233,6 +233,7 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
   });
 
   
+  await libraryWidget.loadTemplates(); // load the templates before adding the LibraryWidget
   /** Registers Library Widget to the right sidebar. */
   app.shell.add(libraryWidget, "right", {rank: 300});
 
