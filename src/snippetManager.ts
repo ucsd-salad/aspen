@@ -1,7 +1,3 @@
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable no-constant-condition */
-/* eslint-disable @typescript-eslint/no-unused-vars */
-/* eslint-disable no-constant-condition */
 /* eslint-disable prefer-const */
 /* eslint-disable curly */
 /* eslint-disable prettier/prettier */
@@ -191,6 +187,8 @@ export class SnippetsManager {
 
     this.snippetTracker = this.snippetTracker.filter(s => s.id !== snippetId);
   }
+  
+
 
 /**
  * Creates decorations to visually highlight snippets in the editor
