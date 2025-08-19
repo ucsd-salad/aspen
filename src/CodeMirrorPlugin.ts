@@ -70,11 +70,14 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
             return;
           }
 
-        const cellId : string = notebookTracker.currentWidget.content.activeCell.model.id;
-        const notebookId : string = notebookTracker.currentWidget.context.path
-        snippetsManager.create(currentView!, startLine, endLine, templateID, droppedText, notebookId, cellId);
-        
-        // unselect the text
+          const cellId = getCellIdFromEditor(currentView!);
+          if (!cellId){ return; }
+
+          const notebookId : string = notebookTracker.currentWidget.context.path
+          snippetsManager.update(cellId,currentView!);
+          snippetsManager.create(currentView!, startLine, endLine, templateID, droppedText, notebookId, cellId);
+          snippetsManager.assignDecorations(currentView!, cellId);
+
         const cursorPos = selection.to;
         currentView!.dispatch({
           selection: { anchor: cursorPos },
