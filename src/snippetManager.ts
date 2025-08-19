@@ -1,5 +1,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 /* eslint-disable no-constant-condition */
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable no-constant-condition */
 /* eslint-disable prefer-const */
 /* eslint-disable curly */
 /* eslint-disable prettier/prettier */
@@ -189,8 +191,6 @@ export class SnippetsManager {
 
     this.snippetTracker = this.snippetTracker.filter(s => s.id !== snippetId);
   }
-  
-
 
 /**
  * Creates decorations to visually highlight snippets in the editor
@@ -270,7 +270,7 @@ export class SnippetsManager {
     // use the cell id and start / end lines to apply changes in the DOM.
     // returns array of snippets
     let snippets : ISnippet[] = this.snippetTracker.filter(snippet => snippet.template_id === templateId) // ERROR HERE
-    console.log("Found the following snippet instances to update", snippets)
+      console.log("CellMap",this.cellMap);
 
     for (const snippet of snippets){
       if (!snippet) {

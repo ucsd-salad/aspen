@@ -70,25 +70,36 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
             console.error("Failed to capture the cell ID of the currently active cell.")
             return;
           }
+        setTimeout(() => {
+          if (!notebookTracker?.currentWidget?.context?.path){
+            console.error("Failed to capture the cell ID of the currently active cell.")
+            return;
+          }
+          if (!notebookTracker?.currentWidget?.content.activeCell?.model.id){
+            console.error("Failed to capture the cell ID of the currently active cell.")
+            return;
+          }
 
-        const cellId = getCellIdFromEditor(currentView!);
+          const cellId = getCellIdFromEditor(currentView!);
           if (!cellId){ return; }
 
-        const notebookId : string = notebookTracker.currentWidget.context.path
+          const notebookId : string = notebookTracker.currentWidget.context.path
           snippetsManager.update(cellId,currentView!);
-        snippetsManager.create(currentView!, startLine, endLine, templateID, droppedText, notebookId, cellId);
-                // unselect the text
+          snippetsManager.create(currentView!, startLine, endLine, templateID, droppedText, notebookId, cellId);
+          snippetsManager.assignDecorations(currentView!, cellId);
+          }, 10);
+          
         const cursorPos = selection.to;
         currentView!.dispatch({
           selection: { anchor: cursorPos },
           scrollIntoView: true
         });
 
-        snippetsManager.assignDecorations(currentView!, cellId);
       }, 10);
      });
-    }
-
+     
+     
+  }
   const viewPlugin = ViewPlugin.fromClass(
     class {
       /** The current set of decorations in the editor */
