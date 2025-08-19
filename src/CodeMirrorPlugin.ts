@@ -95,6 +95,7 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
           scrollIntoView: true
         });
 
+        snippetsManager.assignDecorations(currentView!);
       }, 10);
      });
      
