@@ -1,3 +1,5 @@
+/* eslint-disable @typescript-eslint/no-unused-vars */
+/* eslint-disable no-constant-condition */
 /* eslint-disable prefer-const */
 /* eslint-disable curly */
 /* eslint-disable prettier/prettier */
