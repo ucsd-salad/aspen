@@ -25,9 +25,7 @@ export type FormattedContent = {
  * edge case : handle array updates outside of component, implement Signaling possibly
  */
 
-/**
- * React Library Component.
- */
+
 function Library({
   templates,
   snippets,
@@ -40,8 +38,8 @@ function Library({
   activeTemplateHighlightIds,
   lastCreatedTemplateId
 }: {
-  templates: Template[],
-  snippets: Snippet[],
+  templates: ITemplate[],
+  snippets: ISnippet[],
   deleteTemplate: (id: string, name: string) => void,
   renameTemplate: (id: string, name: string) => void,
   editTemplate: (id: string, name: string) => void, // TODO: textboxesEdited needs to be edited to textboxedit type
@@ -51,12 +49,20 @@ function Library({
   activeTemplateHighlightIds: Set<string>,
   lastCreatedTemplateId?: string
 }) {
-  // console.log("Library received templates:", templates);
-  const [expandedTemplates, setExpandedTemplates] = useState<{[key: string]: boolean}>({});
+  console.log("Library received templates:", templates);
+  //const [expandedTemplates, setExpandedTemplates] = useState<{[key: string]: boolean}>({});
+  const [expandedTemplates, setExpandedTemplates] = useState(() => {
+    const initExpandedTemplates: {[templateId: string]: boolean} = {};
+    templates.forEach(template => {
+      initExpandedTemplates[template.id] = true;
+    });
+    return initExpandedTemplates;
+  });
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [newName, setNewName] = useState<string>("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newContent, setNewContent] = useState<string>("");
+  const textareaRef = React.useRef<HTMLTextAreaElement>(null);
 
   const toggleTemplate = (id: string) => {
     setExpandedTemplates((prev) => ({
@@ -72,14 +78,14 @@ function Library({
     }
   }, [lastCreatedTemplateId]);
 
-  const handleDragStart = (event: React.DragEvent<HTMLDivElement>, template: Template) => {
+  const handleDragStart = (event: React.DragEvent<HTMLDivElement>, template: ITemplate) => {
     //added a line before and after the content in order to be able to get out of template, issue still there tho if we delete it it wont work
     event.dataTransfer.setData("text/plain", "\n" + template.content + "\n");
     event.dataTransfer.setData("application/json", JSON.stringify(template)); // Store full template info
     event.dataTransfer.effectAllowed = "copy";
   };
 
-  const handleCopy = (template: Template) => {
+  const handleCopy = (template: ITemplate) => {
     const jsonData = JSON.stringify(template);
     const parsedData = JSON.parse(jsonData);
     
@@ -89,7 +95,7 @@ function Library({
     });
   }
 
-  const handleRenameStart = (template: Template) => {
+  const handleRenameStart = (template: ITemplate) => {
     setRenamingId(template.id); // enter renaming mode
     setNewName(template.name); // current name is prefilled
   }
@@ -105,11 +111,23 @@ function Library({
     setRenamingId(null); // exit renaming mode
   }
 
-  const handleEditStart = (template: Template) => {
-    //console.log("inside handleEditStart")
+  // set cursor to end of template when editing
+  React.useEffect(() => {
+    if (editingId && textareaRef.current) {
+      const textarea = textareaRef.current;
+      const length = textarea.value.length;
+      textarea.focus();
+      textarea.setSelectionRange(length, length);
+    }
+  }, [editingId]);
+
+  const handleEditStart = (template: ITemplate) => {
     setEditingId(template.id); // enter editing mode
     setNewContent(template.content); // current content is prefilled
-    // console.log("editing mode");
+    if (!expandedTemplates[template.id]) { // toggle template open if collapsed
+      toggleTemplate(template.id);
+    }
+    console.log("editing mode");
   }
 
   const handleEditChange = (event: React.ChangeEvent<HTMLTextAreaElement>) => {
@@ -220,7 +238,7 @@ function Library({
 
               <div className="template-buttons">
                 <button 
-                  className={`template-toggle ${activeTemplateHighlightIds.has(template.id) ? "template-highlight-active" : ""}`}
+                  className={`template-toggle-highlight ${activeTemplateHighlightIds.has(template.id) ? "template-highlight-active" : ""}`}
                   title={activeTemplateHighlightIds.has(template.id) ? "Hide highlights" : "Show highlights"} 
                   onClick={() => {
                     toggleTemplateColor(template.id);
@@ -237,7 +255,6 @@ function Library({
                 <button className="template-edit" title="Edit template" onClick={() => handleEditStart(template)}>
                   <editIcon.react tag="span" height="16px" width="16px"/>
                 </button>
-
                 <button className="template-delete" title="Delete template" onClick={() => deleteTemplate(template.id, template.name)}>
                   <deleteIcon.react tag="span" height="16px" width="16px"/>
                 </button>
@@ -258,6 +275,7 @@ function Library({
               
                 {editingId === template.id ?  (
                   <textarea
+                    ref={textareaRef}
                     className="edit-content-textarea"
                     value={newContent}
                     onChange={handleEditChange}
@@ -303,8 +321,6 @@ function Library({
 
 /**
  * LibraryWidget extends ReactWidget, which in turn extends Widget.
- * Widget is a core component of the Lumino library.
- * 
  * This class manages the template connection as well as renders the Library react component
  */
 
@@ -339,23 +355,38 @@ export class LibraryWidget extends ReactWidget {
     document.removeEventListener('updateLibrary', this.handleUpdateLibrary as EventListener);
   }
 
-  async createTemplate(codeSnippet: string): Promise<Template | undefined> {
-    const template = await this.templateManager.create(codeSnippet);
-    if (template) {
-      this.lastCreatedTemplateId = template.id;
+  async createTemplate(codeSnippet: string) : Promise<ITemplate | void> {
+    try {
+      const template = await this.templateManager.create(codeSnippet);
+      if (template) {
+        this.lastCreatedTemplateId = template.id;
+      }
+      this.update();
+      return template;
+    } catch ( error : unknown ){
+      console.error(`Failed to create template`, error)
+      this.update();
     }
-    this.update();
-    return template;
   }
 
-  deleteTemplate = (id: string) => {
-    this.templateManager.delete(id);
-    this.update();
+  // Adding async/await to this function causes a delay in the instance being deleted from the UI.
+  deleteTemplate = (id: string) : void => {
+    try {
+      this.templateManager.delete(id);
+      this.update();
+    } catch (error: unknown) {
+      console.error("Failed to delete templates - LibWidget call", error);
+    }
   }
+  
 
-  renameTemplate = (id: string, newName: string) => {
-    this.templateManager.rename(id, newName);
-    this.update();
+  renameTemplate = async (id: string, newName: string) : Promise<void> => {
+    try{
+      await this.templateManager.rename(id, newName);
+      this.update();
+    } catch (error : unknown ) {
+      console.error("Failed to rename template - LibWidget call", error);
+    }
   }
 
 editTemplate = async (id: string, newContent: string) : Promise<void> => {
@@ -514,13 +545,17 @@ editTemplate = async (id: string, newContent: string) : Promise<void> => {
     return formattedTemplateContent;
     }
 
-  toggleTemplateColor = (id: string) => {
-    this.templateManager.toggleTemplateColor(id);
-    this.update();
+  async loadTemplates() : Promise<void> {
+    try {
+      await this.templateManager.loadTemplates();
+      this.update();
+    } catch ( error : unknown ) {
+      console.error("Failed to load templates - LibWidget")
+    }
   }
 
-  async loadTemplates() {
-    this.templateManager.loadTemplates();
+  toggleTemplateColor = (id: string) : void => {
+    this.templateManager.toggleColor(id);
     this.update();
   }
 
@@ -539,9 +574,8 @@ editTemplate = async (id: string, newContent: string) : Promise<void> => {
   
 
   render() {
-    // console.log("RENDERING LIBRARY WIDGET", this.templateManager.templates);
     return <Library
-      templates={this.templateManager.templates}
+      templates={this.templateManager.getAll()}
       snippets={this.snippetsManager.snippetTracker}
       deleteTemplate={this.deleteTemplate}
       renameTemplate={this.renameTemplate}
@@ -549,7 +583,7 @@ editTemplate = async (id: string, newContent: string) : Promise<void> => {
       textboxEdit={this.textboxEdited}
       syncTemplate={this.syncTemplate}
       toggleTemplateColor={this.toggleTemplateColor}
-      activeTemplateHighlightIds={this.templateManager.activeTemplateHighlightIds}
+      activeTemplateHighlightIds={this.templateManager.getActiveHighlights()}
       lastCreatedTemplateId={this.lastCreatedTemplateId}
     />;
   }
