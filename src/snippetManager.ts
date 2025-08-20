@@ -391,13 +391,18 @@ assignDecorations(view: EditorView): DecorationSet {
     const targetView = this.getView(snippet.cell_id);
     if (!targetView) return undefined;
 
-    const template = this.templatesManager.get(snippet.template_id);
-    if (!template) return undefined;
+    const templates = this.templatesManager.templates;
+    if (!templates) return undefined;
 
+    const validTextboxIds = new Set;
     const currDecos = decoset || targetView.state.field(textboxStateField);
+
+    for(const template of templates){
+      template.textboxes.filter(t => t.snippetId).forEach(t => validTextboxIds.add(t.id));
+    }
+
     let updatedDecos = currDecos;
-    const textboxes = template.textboxes.filter(t => t.snippetId);
-    const validTextboxIds = new Set(textboxes.map(t => t.id));
+
     const toRemove: number[] = [];
     
     this.textboxMap.forEach((deco, id) => {

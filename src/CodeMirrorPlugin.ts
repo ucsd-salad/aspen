@@ -252,7 +252,7 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
             return;
           }
           
-          console.log("MADE IT PAST THE RETURN")
+          // console.log("MADE IT PAST THE RETURN")
           update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
             for(const snippet of editedSnippets){
               textboxesManager.updateTextboxes(snippet, update, this.view);
