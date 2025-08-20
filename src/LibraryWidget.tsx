@@ -7,7 +7,7 @@ import { Message } from '@lumino/messaging';
 import "../style/index.css";
 import "../style/base.css";
 import { copyIcon, editIcon, deleteIcon, caretDownIcon, caretRightIcon } from '@jupyterlab/ui-components';
-import { Template, Snippet } from "./types";
+import { ITemplate, ISnippet } from "./types";
 import { TemplatesManager } from './TemplatesManager';
 import { SnippetsManager } from './snippetManager';
 import { TextboxesManager } from './TextboxesManager';

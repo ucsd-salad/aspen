@@ -11,7 +11,8 @@ import {
 } from '@codemirror/view';
 import { SnippetsManager, textboxStateField } from './snippetManager';
 import { TextboxesManager } from './TextboxesManager';
-import { Snippet } from './types';import { defaultKeymap} from '@codemirror/commands';
+import { ISnippet } from './types';
+import { defaultKeymap} from '@codemirror/commands';
 import { customKeymap } from './customkeyBinds';
 import { INotebookTracker } from "@jupyterlab/notebook"
 import { Synchronization } from './Synchronization';
@@ -246,7 +247,7 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
         const cursorLine = update.state.doc.lineAt(cursorPos).number;
         let editorViewId = snippetsManager.cellMap.get(currentView);
 
-        const editedSnippets : Snippet[] = snippetsManager.snippetTracker.filter(s => s.cell_id === editorViewId);
+        const editedSnippets : ISnippet[] = snippetsManager.snippetTracker.filter(s => s.cell_id === editorViewId);
 
         if (update.docChanged || update.transactions.length > 0) {
           // update snippets

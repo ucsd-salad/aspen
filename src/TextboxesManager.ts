@@ -1,7 +1,7 @@
 import { diffWords } from 'diff';
 import { TemplatesManager } from './TemplatesManager';
 import { SnippetsManager } from './snippetManager';
-import { Snippet, Textbox, Template } from './types';
+import { ISnippet, ITextbox, ITemplate } from './types';
 import { EditorView, ViewUpdate }from '@codemirror/view';
 import { LibraryWidget } from './LibraryWidget';
 
@@ -31,7 +31,7 @@ export class TextboxesManager {
 
     /**
      * Function to generate textbox IDs.
-     * @returns a numerical Textbox ID.
+     * @returns a numerical ITextbox ID.
      */
 
     private generateTextboxId = (): number => {
@@ -45,7 +45,7 @@ export class TextboxesManager {
 
     /*
     private multiMerge(template: Template, snippet: Snippet, line: number, position: number, length: number): boolean{
-        let mergeTextboxes : Textbox[] = [];
+        let mergeTextboxes : ITextbox[] = [];
         let textboxes = template.textboxes.filter(t => t.line === line && t.snippetId === snippet.id);
 
         for(const t of textboxes){
@@ -77,7 +77,7 @@ export class TextboxesManager {
      * @returns The textbox that is found. If a textbox is not found, `undefined` is returned instead.
      */
 
-    private checkTextboxExists(template: Template, line: number, position: number, content: string, snippetId?: string): Textbox | undefined{
+    private checkTextboxExists(template: ITemplate, line: number, position: number, content: string, snippetId?: string): ITextbox | undefined{
         let textboxes = template.textboxes.filter(t => t.line === line);
         if(snippetId){
             textboxes = textboxes.filter(t => t.snippetId === snippetId);
@@ -97,7 +97,7 @@ export class TextboxesManager {
      * @returns An array of textbox id pairs to be merged
      */
 
-    private checkNeighboring(snippet: Snippet): number[][]{
+    private checkNeighboring(snippet: ISnippet): number[][]{
         const template = this.templatesManager.get(snippet.template_id);
         const textboxes = template!.textboxes.filter(t => (t.snippetId === snippet.id));
         const lineMap = new Map<number,{from: number, to: number, id: number}[]>();
@@ -137,13 +137,13 @@ export class TextboxesManager {
      * @param ids - Array of textbox id pairs to be merged. 
      */
 
-    private mergeAdjacent(template: Template, ids: number[][]){
+    private mergeAdjacent(template: ITemplate, ids: number[][]){
         const textboxes = template.textboxes;
         for(const pair of ids){
             const t1 = textboxes.find(t => t.id === pair[0]);
             const t2 = textboxes.find(t => t.id === pair[1]);
             const snippet = this.snippetsManager.snippetTracker.find(s => s.id === t1!.snippetId);
-            let newTextboxes : Textbox[] = [];
+            let newTextboxes : ITextbox[] = [];
             if(!(t1 && t2)) return; 
             if(t2.to > t1.to || (t1.to === t2.to && t1.from > t2.from)){
                 newTextboxes = textboxes.filter(t => (t.id !== t1.id));
@@ -157,7 +157,7 @@ export class TextboxesManager {
         }
     }
 
-    private async replace(textbox: Textbox, snippet: Snippet, template: Template, line: number, content: string, backward?: number){
+    private async replace(textbox: ITextbox, snippet: ISnippet, template: ITemplate, line: number, content: string, backward?: number){
         textbox.content = content;
         if(backward){
             textbox.from = backward;
@@ -177,7 +177,7 @@ export class TextboxesManager {
         );
     }
 
-    private async merge(template: Template, editedSnippet: string, line: number, position: number, content: string, offset: number, backward?: boolean){
+    private async merge(template: ITemplate, editedSnippet: string, line: number, position: number, content: string, offset: number, backward?: boolean){
         const snippets = this.snippetsManager.getSnippets(template.id)
         const tTextbox = this.checkTextboxExists(template, line, position, content);
         if(tTextbox){
@@ -231,7 +231,7 @@ export class TextboxesManager {
      * @returns The `from` value of the textbox.
      */
 
-    private calculatePosition(template: Template, snippet: Snippet, line: number, tp: number, sp: number): number{
+    private calculatePosition(template: ITemplate, snippet: ISnippet, line: number, tp: number, sp: number): number{
         let from;
         // Find the textboxes before the given positions in both the snippets and templates
         let sTextboxesBefore = template.textboxes.filter(t => t.snippetId === snippet.id && t.line === line && t.from < tp);
@@ -258,7 +258,7 @@ export class TextboxesManager {
      * @param line  - The line's content 
      */
 
-    private normalizePositions(lineTokens: Textbox[], line: string){
+    private normalizePositions(lineTokens: ITextbox[], line: string){
         if(lineTokens.find(c => c.content === '')){
             // Decrement since lineTokens is sorted in descending order
             for(let i = lineTokens.length - 1; i >= 0; i--){
@@ -289,7 +289,7 @@ export class TextboxesManager {
      * @returns The line with the added placeholder. 
      */
 
-    private addEmptyTextbox(token: Textbox, line: string): string{
+    private addEmptyTextbox(token: ITextbox, line: string): string{
         // Different from and to lengths indicate that the token was inserted with a space
         if(token.from !== token.to){
             if(token.from > line.length){
@@ -323,13 +323,13 @@ export class TextboxesManager {
      * @returns The updated template content with placeholders.
      */
 
-    private addPlaceholders(template: Template): string{
+    private addPlaceholders(template: ITemplate): string{
         const textboxes = template.textboxes.filter(t => !t.snippetId).map(t => ({ ...t }));;
         const content = this.templatesManager.getContent(template.id, true);
         const lines = content.split('\n');
 
         // Map the tokens/textboxes by line. Each line is mapped to an array of textboxes in that line
-        const tokensByLine = new Map<number, Textbox[]>();
+        const tokensByLine = new Map<number, ITextbox[]>();
         for(const textbox of textboxes){
             if(!tokensByLine.has(textbox.line)){
                 tokensByLine.set(textbox.line, []);
@@ -376,7 +376,7 @@ export class TextboxesManager {
      * @param spaceBefore - Optional parameter indicating whether the textbox was created with a space before the insertion. 
      */
 
-    private templateTextboxDispatcher(template: Template, line: number, position: number, content: string, sharedId : number, spaceBefore?: boolean){
+    private templateTextboxDispatcher(template: ITemplate, line: number, position: number, content: string, sharedId : number, spaceBefore?: boolean){
         // Check to prevent extra textboxes from being created
         if(template.textboxes.find(t => t.line === line && (t.from === position))) return;
 
@@ -429,7 +429,7 @@ export class TextboxesManager {
      * @param spaceBefore - Optional parameter indicating whether the textbox was created with a space before the insertion. 
      */
     
-    private async snippetTextboxDispatcher(template: Template, editedSnippet: Snippet, newContent: string, oldContent: string, line: number, sp: number, tp: number, sharedId : number, spaceBefore?: boolean){
+    private async snippetTextboxDispatcher(template: ITemplate, editedSnippet: ISnippet, newContent: string, oldContent: string, line: number, sp: number, tp: number, sharedId : number, spaceBefore?: boolean){
         const snippets = this.snippetsManager.getSnippets(template.id);
         const tTextbox = template.textboxes.find(t => !t.snippetId && t.from === tp && t.line === line);
         for(const snippet of snippets){
@@ -533,7 +533,7 @@ export class TextboxesManager {
      * @param snippet - The snippet to be compared.
      */
 
-    diffCheck(snippet: Snippet, inserted: string){
+    diffCheck(snippet: ISnippet, inserted: string){
         if(this.ignoreDiff.has(snippet.id)){
             this.ignoreDiff.delete(snippet.id);
             return;
@@ -668,12 +668,12 @@ export class TextboxesManager {
      * @param view - EditorView object holding the document state of a particular cell.
      */
 
-    async updateTextboxes(snippet: Snippet, update: ViewUpdate, view: EditorView){
+    async updateTextboxes(snippet: ISnippet, update: ViewUpdate, view: EditorView){
         const doc = view.state.doc;
         const oldDoc = update.startState.doc;
         const template = this.templatesManager.get(snippet.template_id);
         const textboxes = template!.textboxes.filter(t => t.snippetId === snippet.id);
-        const updatedTextboxes: Textbox[] = [];
+        const updatedTextboxes: ITextbox[] = [];
         if(textboxes.length !== 0){
             update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
                 const insertedLines = inserted.toString().split("\n").length - 1; 
@@ -745,12 +745,12 @@ export class TextboxesManager {
      * @param snippet - The snippet that is being created when the template is dropped.
      */
 
-    dropTextboxes(snippet: Snippet){
+    dropTextboxes(snippet: ISnippet){
         const template = this.templatesManager.get(snippet.template_id);
         if(!template) return;
         const textboxes = template.textboxes.filter(t => !t.snippetId);
         let lines = snippet.end_line - snippet.start_line;
-        let textboxMap = new Map<number, Textbox[]>();
+        let textboxMap = new Map<number, ITextbox[]>();
         while(lines >= 0){
             textboxMap.set(lines, []);
             lines--;

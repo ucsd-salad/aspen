@@ -1,3 +1,4 @@
+import { Contents } from "@jupyterlab/services"
 
 /**
  * @type id : string -  ID associated with the template, generated through`${DateNow()}`
@@ -8,7 +9,7 @@
  * @type : tags : string[]  - Associates tags with templates - not implemented as of 3/5/25
  * @type color : string  - Color associated with the template - not implemented as of 3/5/25
  * @type : connections : string[] - Tracks associated snippet instances - not implemented as of 3/5/25 and may need refactoring
- * @type : textboxes : Textbox[] - Tracks all textboxes in the template + textboxes in snippet instances
+ * @type : textboxes : ITextbox[] - Tracks all textboxes in the template + textboxes in snippet instances
  */
 export interface ITemplate {
   id: string;
@@ -18,7 +19,7 @@ export interface ITemplate {
   dateUpdated: Date;
   tags: string[];
   color: string;
-  textboxes: Textbox[];
+  textboxes: ITextbox[];
 }
 
 /**
@@ -38,7 +39,6 @@ export interface ISnippet {
   template_id: string;
   }
 
-
 /**
 * @type id: number - Date created, unique identifier for the textbox
 * @type content : string - Content in textbox
@@ -48,7 +48,8 @@ export interface ISnippet {
 * @type templateId : string - Reference to associated templateID
 * @type snippetId : string - Reference to associated snippetID (if part of a snippet)
 */
-export interface Textbox{
+
+export interface ITextbox{
   id: number;
   content: string;
   line: number;
@@ -59,32 +60,10 @@ export interface Textbox{
   sharedId: number 
 }
 
-
-/**
-* @type id: number - Date created, unique identifier for the textbox
-* @type content : string - Content in textbox
-* @type line : number - Line number (relative to snippet)
-* @type from : number - Starting character position of textbox (relative to line)
-* @type to : number - Ending character position of textbox (relative to line)
-* @type templateId : string - Reference to associated templateID
-* @type snippetId : string - Reference to associated snippetID (if part of a snippet)
-*/
-export interface Textbox{
-  id: number;
-  content: string;
-  line: number;
-  from: number;
-  to: number;
-  templateId: string;
-  snippetId?: string;
-  sharedId: number 
+// exposing the only needed methods from the ContentsManager API.
+export interface IContentsManager {
+  save(path: string, options?: (Partial<Contents.IModel> & Partial<Contents.IContentProvisionOptions>)) : Promise<Contents.IModel>
+  delete(path : string) : Promise<void>
+  get(path: string, options?: Contents.IFetchOptions | undefined): Promise<Contents.IModel>
+  rename(path: string, newPath: string): Promise<Contents.IModel>
 }
-
-
-  // exposing the only needed methods from the ContentsManager API.
-  export interface IContentsManager {
-    save(path: string, options?: (Partial<Contents.IModel> & Partial<Contents.IContentProvisionOptions>)) : Promise<Contents.IModel>
-    delete(path : string) : Promise<void>
-    get(path: string, options?: Contents.IFetchOptions | undefined): Promise<Contents.IModel>
-    rename(path: string, newPath: string): Promise<Contents.IModel>
-  }

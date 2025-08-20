@@ -48,7 +48,8 @@ export class TemplatesManager {
       dateCreated: new Date(),
       dateUpdated: new Date(),
       tags: [],
-      color: this.assignColor()  
+      color: this.assignColor(),
+      textboxes: []
     }
     this.templates.push(template);
     this.activeHighlights.add(template.id);
@@ -89,7 +90,6 @@ export class TemplatesManager {
     try {
       await this.contentsManager.delete(`/snippets/${template.name}.json`);
       document.dispatchEvent(new CustomEvent('TemplateDeleted', {
-        detail : {templateID : templateId}
         detail: {templateID: templateId, textboxes: template.textboxes}
       }));
     } catch (error : unknown ) {
@@ -165,7 +165,7 @@ export class TemplatesManager {
       })
     } catch (error : unknown ) {
       console.error("Error updating template content", error);
-    });
+    };
   }
   
   removeTextboxDeco(templateId : string , textboxId : number, line : number, innerContent : string) {
@@ -237,59 +237,61 @@ export class TemplatesManager {
     }));
   }
 
-    getContent = (id: string, trim?: boolean): string => {
-      const template = this.get(id);
-      if(!template){
-        return "";
-      }
-      
-      let clean = template.content.replace(/{{\s*(.*?)\s*}}/g, '$1');
-
-      if(trim){
-        // only replace whitespaces of length 1-3 to avoid replacing tabs
-        clean = clean.replace(/(?<! ) {1,3}(?! )/g, ' ');
-      }
-      return clean;
+  getContent = (id: string, trim?: boolean): string => {
+    const template = this.get(id);
+    if(!template){
+      return "";
     }
+    let clean = template.content.replace(/{{\s*(.*?)\s*}}/g, '$1');
 
-     /**
-       * Loads all templates from the filesystem into memory
-       * 
-       * Used to initialize or refresh the templates array using the persisted JSON files.
-       * It provides data persistence across browser reloads and sessions.
-       * 
-       */
-      loadTemplates(){
-        // Clear existing templates before loading
-        this.templates = [];
-        this.contentsManager.get('/snippets').then(model => {
-            if (model.type === 'directory') {
-              for (const file of model.content) {
-                this.contentsManager.get(file.path).then(fileModel => {
-                  try {
-                    const templateData = JSON.parse(fileModel.content as string);
-                    const template: Template = {
-                      id: templateData.id || `${Date.now()}`,  // Use provided ID or generate new one
-                      name: templateData.name || file.name,    // Use provided name or filename
-                      content: templateData.content || "",     // Use provided content or empty string
-                      dateCreated: new Date(templateData.dateCreated || Date.now()),
-                      dateUpdated: new Date(templateData.dateUpdated || Date.now()),
-                      tags: templateData.tags || [],           // Use provided tags or empty array
-                      color: templateData.color || "#ffffff",  // Use provided color or default white
-                      textboxes: []
-                    };
-                    this.templates.push(template);
-                    // console.log(`Loaded template: ${template.name}`, template);
-                  } catch (error) {
-                    console.error(`Error parsing JSON from ${file.path}:`, error);
-                  }
-                }).catch(error => {
-                  console.error(`Error loading file: ${file.path}`, error);
-                });
-              }
-            }
-          }).catch(error => {
-            console.error("Error fetching snippets directory:", error);
-          });
+    if(trim){
+      // only replace whitespaces of length 1-3 to avoid replacing tabs
+      clean = clean.replace(/(?<! ) {1,3}(?! )/g, ' ');
+    }
+    return clean;
+  }
+
+  getTemplates(){
+    return this.templates;
+  }
+
+  /**
+   * Loads all templates from the filesystem into memory.
+   */
+
+  async loadTemplates() : Promise<void> {
+    this.templates = [];
+
+    try {
+      const model = await this.contentsManager.get("/snippets");
+      
+      if (model.type === "directory") {
+        for (const file of model.content) {
+          try {
+            const fileModel = await this.contentsManager.get(file.path);
+            const templateData = JSON.parse(fileModel.content as string);
+
+            const template: ITemplate = {
+              id: templateData.id,  
+              name: templateData.name || file.name,  
+              content: templateData.content || "",   
+              dateCreated: new Date(templateData.dateCreated || Date.now()),
+              dateUpdated: new Date(templateData.dateUpdated || Date.now()),
+              tags: templateData.tags || [],        
+              color: templateData.color || "#ffffff",
+              textboxes: [] 
+            };
+
+            this.templates.push(template);
+          }
+          catch (error) {
+            console.error(`Error loading or parsing file: ${file.path}`, error);
+          }
+        }
       }
+    }
+    catch (error) {
+      console.error("Error fetching snippets directory:", error);
+    }
+  }
 }

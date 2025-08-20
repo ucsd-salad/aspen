@@ -7,7 +7,7 @@
 import { RangeSetBuilder, StateEffect, Range, StateField, Annotation } from '@codemirror/state';
 import { ContentsManager } from "@jupyterlab/services";
 import { TemplatesManager } from './TemplatesManager';
-import { Snippet, Template, Textbox } from "./types";
+import { ISnippet, ITemplate, ITextbox } from "./types";
 import { FormattedContent } from './LibraryWidget';
 import {
   Decoration,
@@ -69,7 +69,7 @@ export class SnippetsManager {
     document.addEventListener('TemplateDeleted', (event: Event) => {
       const customEvent = event as CustomEvent;
       const templateID = customEvent.detail.templateID;
-      let textboxes : Textbox[] = customEvent.detail.textboxes;
+      let textboxes : ITextbox[] = customEvent.detail.textboxes;
       const snippetsToRemove = this.getSnippets(templateID);
       this.deleteSnippetsByTemplate(templateID);
       
@@ -387,11 +387,11 @@ assignDecorations(view: EditorView): DecorationSet {
    * @returns The updated `DecorationSet` to be dispatched.
    */
 
-  private validateHighlights(snippet: Snippet, decoset?: DecorationSet): DecorationSet | undefined {
+  private validateHighlights(snippet: ISnippet, decoset?: DecorationSet): DecorationSet | undefined {
     const targetView = this.getView(snippet.cell_id);
     if (!targetView) return undefined;
 
-    const templates = this.templatesManager.templates;
+    const templates = this.templatesManager.getTemplates();
     if (!templates) return undefined;
 
     const validTextboxIds = new Set;
@@ -451,7 +451,7 @@ assignDecorations(view: EditorView): DecorationSet {
    * @param updateDoc - Optional flag indicating whether the changes dispatched should update the document or not. If `true`, the transaction is annotated with the annotation `UpdateDocument`. If 'false', the transaction is annotated with the annotation `InternalUpdate` which prevents the document from updating.
    */
 
-  async applyTextboxes(snippetId: string, template: Template, line: number, charRange: number[], textboxId: number, updateDoc?: boolean) {
+  async applyTextboxes(snippetId: string, template: ITemplate, line: number, charRange: number[], textboxId: number, updateDoc?: boolean) {
     const snippet = this.snippetTracker.find(s => s.id === snippetId);
     const targetView = this.getView(snippet!.cell_id);
 
@@ -532,7 +532,7 @@ assignDecorations(view: EditorView): DecorationSet {
    * @param snippet - The snippet the textbox is linked to.
    */
 
-  removeTextboxDeco(id: number, snippet: Snippet){
+  removeTextboxDeco(id: number, snippet: ISnippet){
     const targetView = this.getView(snippet.cell_id);
     if(targetView){
       const currDecos = targetView.state.field(textboxStateField);
@@ -562,7 +562,7 @@ assignDecorations(view: EditorView): DecorationSet {
    * @param textboxes - The set of textboxes to remove.
    */
 
-  removeSnippetTextboxDecos(snippet: Snippet, textboxes: Textbox[]){
+  removeSnippetTextboxDecos(snippet: ISnippet, textboxes: ITextbox[]){
     const targetView = this.getView(snippet.cell_id);
     if(targetView){
       const currDecos = targetView.state.field(textboxStateField);
@@ -594,7 +594,7 @@ assignDecorations(view: EditorView): DecorationSet {
    * @returns Array of the template's snippets
    */
 
-  getSnippets(templateId: string) : Snippet[]{
+  getSnippets(templateId: string) : ISnippet[]{
     let snippets = [];
     for(const snippet of this.snippetTracker){
       const id = snippet.template_id;
