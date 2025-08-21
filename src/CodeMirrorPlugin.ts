@@ -61,15 +61,7 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
           return; // Do not create an empty snippet
           }
           
-        setTimeout(() => {
-          if (!notebookTracker?.currentWidget?.context?.path){
-            console.error("Failed to capture the cell ID of the currently active cell.")
-            return;
-          }
-          if (!notebookTracker?.currentWidget?.content.activeCell?.model.id){
-            console.error("Failed to capture the cell ID of the currently active cell.")
-            return;
-          }
+
         setTimeout(() => {
           if (!notebookTracker?.currentWidget?.context?.path){
             console.error("Failed to capture the cell ID of the currently active cell.")
@@ -87,15 +79,12 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
           snippetsManager.update(cellId,currentView!);
           snippetsManager.create(currentView!, startLine, endLine, templateID, droppedText, notebookId, cellId);
           snippetsManager.assignDecorations(currentView!, cellId);
-          }, 10);
-          
-        const cursorPos = selection.to;
-        currentView!.dispatch({
+          const cursorPos = selection.to;
+          currentView!.dispatch({
           selection: { anchor: cursorPos },
           scrollIntoView: true
         });
-          }, 10);
-
+          }, 10); 
      });
      
      
