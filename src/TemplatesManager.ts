@@ -168,12 +168,10 @@ export class TemplatesManager {
    * corresponding snippets
    */
   RandomColor() {
-    const letters = '0123456789ABCDEF';
-    let color = '#';
-    for (let i = 0; i < 6; i++) {
-      color += letters[Math.floor(Math.random() * 16)];
-    }
-    return color;
+    const new_light_color = 'rgb(' + (Math.floor((256-150)*Math.random()) + 150) + ',' + 
+                                    (Math.floor((256-150)*Math.random()) + 150) + ',' + 
+                                    (Math.floor((256-150)*Math.random()) + 150) + ')';
+    return new_light_color;
   }
 
   /**

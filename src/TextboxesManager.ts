@@ -1,3 +1,6 @@
+/* eslint-disable @typescript-eslint/quotes */
+/* eslint-disable prefer-const */
+/* eslint-disable prettier/prettier */
 import { diffWords } from 'diff';
 import { TemplatesManager } from './TemplatesManager';
 import { SnippetsManager } from './snippetManager';
@@ -111,7 +114,7 @@ export class TextboxesManager {
             const t2 = textboxes.find(t => t.id === pair[1]);
             const snippet = this.snippetsManager.snippetTracker.find(s => s.id === t1!.snippetId);
             let newTextboxes : Textbox[] = [];
-            if(!(t1 && t2)) return; 
+            if(!(t1 && t2)) {return;} 
             if(t2.to > t1.to || (t1.to === t2.to && t1.from > t2.from)){
                 newTextboxes = textboxes.filter(t => (t.id !== t1.id));
                 this.snippetsManager.removeTextboxDeco(t1.id, snippet!);
@@ -158,7 +161,7 @@ export class TextboxesManager {
         }
 
         for(const snippet of snippets){
-            if(snippet.id === editedSnippet) continue;
+            if(snippet.id === editedSnippet) {continue;}
 
             const contentByLines = snippet.content.split('\n');
             let t = backward ? this.checkTextboxExists(template, line, position + offset, content, snippet.id)
@@ -305,7 +308,7 @@ export class TextboxesManager {
         }
 
         for(let[i, lineTokens] of tokensByLine.entries()){
-            if(i < 0 || i >= lines.length) continue;
+            if(i < 0 || i >= lines.length) {continue;}
 
             let line = lines[i];
             // Sort the array of textboxes in descending order to ensure placeholders are inserted at the correct positions as the line updates
@@ -313,7 +316,7 @@ export class TextboxesManager {
             this.normalizePositions(lineTokens, line);
         
             for(const token of lineTokens){
-                if(lineTokens.length === 0) continue;
+                if(lineTokens.length === 0){ continue;}
 
                 if(token.from < 0 || token.from > line.length){
                     console.warn("the position is out of bounds: ", token.from);
@@ -345,7 +348,7 @@ export class TextboxesManager {
 
     private templateTextboxDispatcher(template: Template, line: number, position: number, content: string, spaceBefore?: boolean){
         // Check to prevent extra textboxes from being created
-        if(template.textboxes.find(t => t.line === line && (t.from === position))) return;
+        if(template.textboxes.find(t => t.line === line && (t.from === position))) {return;}
 
         const existingTemplateTextbox = template.textboxes.find(t => t.line === line && (t.to === position + content.length));
         if(existingTemplateTextbox){
@@ -356,7 +359,7 @@ export class TextboxesManager {
 
         // If an insertion textbox was created, we need to update the positions of the template textboxes following the textbox that was created
         const textboxesAfter = template.textboxes.filter(t => t.line === line && t.from > position && !t.snippetId);
-        if(content.length == 0 && textboxesAfter){
+        if(content.length === 0 && textboxesAfter){
             for(const t of textboxesAfter){
                 if(spaceBefore){
                     t.from += 2;
@@ -641,7 +644,7 @@ export class TextboxesManager {
                     if(updateFrom > (snippet.start_line + textbox.line)){
                         continue;
                     }
-                    else if(updateFrom == textboxLine){   
+                    else if(updateFrom === textboxLine){   
                         const updateOffset = fromA - doc.line(textboxLine).from;
                         // Update the from and to values of the textbox if the update was before the textbox
                         if(updateOffset < textbox.from){
@@ -690,7 +693,7 @@ export class TextboxesManager {
 
     dropTextboxes(snippet: Snippet){
         const template = this.templatesManager.get(snippet.template_id);
-        if(!template) return;
+        if(!template) {return;}
         const textboxes = template.textboxes.filter(t => !t.snippetId);
         let lines = snippet.end_line - snippet.start_line;
         let textboxMap = new Map<number, Textbox[]>();

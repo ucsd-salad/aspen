@@ -417,15 +417,15 @@ assignDecorations(view: EditorView): DecorationSet {
     return updatedDecos;
   }
 
+   /** 
   private hexToRgba(hex: string): string {
-    hex = hex.replace(/^#/, '');
+    //rgb [rgb(3,3,3)]
+    let numbers = hex.match(/\d+/g)!.map(Number);
 
-    const r = parseInt(hex.slice(0, 2), 16);
-    const g = parseInt(hex.slice(2, 4), 16);
-    const b = parseInt(hex.slice(4, 6), 16);
+    let rgba = `rgba(${numbers[0]}, ${numbers[1]}, ${numbers[2]}, 0.1)`;
 
-    return `rgba(${r}, ${g}, ${b}, 0.4`;
-  }
+    return rgba;
+  } */
 
   /**
    * Function to dispatch textbox decorations in a particular `EditorView`/cell. Updates document content when needed. 
@@ -486,8 +486,8 @@ assignDecorations(view: EditorView): DecorationSet {
             from -= 1;
           }
         }
-
-        const color = this.hexToRgba(template.color) || '#7a7a7a83'
+        console.log(template.color)
+        const color = (template.color) || '#7a7a7a83'
 
         const newDeco = Decoration.mark({
           attributes: {

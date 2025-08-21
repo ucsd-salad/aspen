@@ -1,3 +1,4 @@
+/* eslint-disable prefer-const */
 /* eslint-disable @typescript-eslint/quotes */
 /* eslint-disable prettier/prettier */
 import {ReactWidget} from "@jupyterlab/ui-components";
@@ -360,7 +361,7 @@ editTemplate = async (id: string, newContent: string) : Promise<void> => {
 
         // filter through textbox tracker to find all textboxes in the template
         const textboxes = template!.textboxes.filter(t => !t.snippetId);
-        if(textboxes.length != matches.length){
+        if(textboxes.length !== matches.length){
           console.warn("The number of textboxes in the template doesn't match the tracker");
           return;
         }
