@@ -49,7 +49,7 @@ function Library({
   activeTemplateHighlightIds: Set<string>,
   lastCreatedTemplateId?: string
 }) {
-  console.log("Library received templates:", templates);
+  // console.log("Library received templates:", templates);
   //const [expandedTemplates, setExpandedTemplates] = useState<{[key: string]: boolean}>({});
   const [expandedTemplates, setExpandedTemplates] = useState(() => {
     const initExpandedTemplates: {[templateId: string]: boolean} = {};

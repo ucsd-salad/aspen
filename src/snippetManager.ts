@@ -443,15 +443,14 @@ assignDecorations(view: EditorView): DecorationSet {
    * Function to dispatch textbox decorations in a particular `EditorView`/cell. Updates document content when needed. 
    * 
    * @param snippetId - The ID of the snippet where the textbox is linked to.
+   * @param template - The template linked to the snippet. 
    * @param line - The line (relative to the template/snippet) where the textbox is located.
    * @param charRange - The character range ([from, to]) of the textbox that is being dispatched.
-   * @param content - The content of the textbox that is being dispatched.
    * @param textboxId - The ID of the textbox that is being dispatched.
-   * @param insert - Optional flag indicating whether space/spaces need to be inserted in the line to create space for the textbox.
-   * @param updateDoc - Optional flag indicating whether the changes dispatched should update the document or not. If `true`, the transaction is annotated with the annotation `UpdateDocument`. If 'false', the transaction is annotated with the annotation `InternalUpdate` which prevents the document from updating.
+   * @param updateDoc - Optional flag indicating whether the changes dispatched should update the document or not. Only true for empty textboxes which require an additional space(s).
    */
 
-  async applyTextboxes(snippetId: string, template: ITemplate, line: number, charRange: number[], textboxId: number, updateDoc?: boolean) {
+  async applyHighlights(snippetId: string, template: ITemplate, line: number, charRange: number[], textboxId: number, updateDoc?: boolean) {
     const snippet = this.snippetTracker.find(s => s.id === snippetId);
     const targetView = this.getView(snippet!.cell_id);
 

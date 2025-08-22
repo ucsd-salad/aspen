@@ -266,7 +266,11 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
 
               const isWhiteSpace = inserted.length > 0 && /^[ \t\r\n]*$/.test(inserted.toString());
               if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line && (!isWhiteSpace)) {
-                textboxesManager.diffCheck(snippet, inserted.toString());
+                let charsInserted = inserted.toString().length
+                if(charsInserted === 0){
+                  charsInserted = fromA - toA;
+                }
+                textboxesManager.diffCheck(snippet, charsInserted);
               }
             }
           });
