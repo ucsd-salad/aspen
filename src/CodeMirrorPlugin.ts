@@ -45,60 +45,62 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
     saveSnippetListenerRegistered = true;
 
     // This event listener will now be registered only once
-    document.addEventListener('Save Code Snippet', (event) => {
-    const templateID = (event as CustomEvent).detail.templateID;
-      if (!currentView) {
-        console.warn("No active editor view available");
-        return;
-      }
-      const selection = currentView.state.selection.main;
-      const startLine = currentView.state.doc.lineAt(selection.from).number;
-      const endLine = currentView.state.doc.lineAt(selection.to).number;
-      const droppedText = currentView.state.sliceDoc(selection.from, selection.to).trim();    
-      if (!droppedText) {
-        console.warn("Skipping empty snippet");
-        return; // Do not create an empty snippet
-      }
-          
+    document.addEventListener(
+      "Save Code Snippet",
+      (event: Event) => {
+        const { templateID } = (event as CustomEvent<{ templateID: string }>).detail;
+
+        if (!currentView) {
+          console.warn("No active editor view available");
+          return;
+        }
+
+        const selection = currentView.state.selection.main;
+        const startLine = currentView.state.doc.lineAt(selection.from).number;
+        const endLine = currentView.state.doc.lineAt(selection.to).number;
+        const droppedText = currentView.state.sliceDoc(selection.from, selection.to).trim();
+
+        if (!droppedText) {
+          console.warn("Skipping empty snippet");
+          return;
+        }
 
         setTimeout(() => {
-          if (!notebookTracker?.currentWidget?.context?.path){
-            console.error("Failed to capture the cell ID of the currently active cell.")
-            return;
-          }
-          if (!notebookTracker?.currentWidget?.content.activeCell?.model.id){
-            console.error("Failed to capture the cell ID of the currently active cell.")
-            return;
-          }
-        setTimeout(() => {
-          if (!notebookTracker?.currentWidget?.context?.path){
-            console.error("Failed to capture the cell ID of the currently active cell.")
-            return;
-          }
-          if (!notebookTracker?.currentWidget?.content.activeCell?.model.id){
-            console.error("Failed to capture the cell ID of the currently active cell.")
+          const notebookWidget = notebookTracker?.currentWidget;
+          const notebookPath = notebookWidget?.context?.path;
+          const activeCellId = notebookWidget?.content?.activeCell?.model?.id;
+
+          if (!notebookPath || !activeCellId) {
+            console.error("Failed to capture notebook or cell ID.");
             return;
           }
 
           const cellId = getCellIdFromEditor(currentView!);
-          if (!cellId){ return; }
+          if (!cellId) return;
 
-          const notebookId : string = notebookTracker.currentWidget.context.path
-          snippetsManager.update(cellId,currentView!);
-          snippetsManager.create(currentView!, startLine, endLine, templateID, droppedText, notebookId, cellId);
+          snippetsManager.update(cellId, currentView!);
+          snippetsManager.create(
+            currentView!,
+            startLine,
+            endLine,
+            templateID,
+            droppedText,
+            notebookPath,
+            cellId
+          );
           snippetsManager.assignDecorations(currentView!, cellId);
-          }, 10);
-          
+        }, 10);
+
         const cursorPos = selection.to;
-        currentView!.dispatch({
+        currentView.dispatch({
           selection: { anchor: cursorPos },
           scrollIntoView: true
         });
-          }, 10); 
-     });
-     
-     
-  }
+      },
+      false
+    );
+      }
+
   const viewPlugin = ViewPlugin.fromClass(
     class {
       /** The current set of decorations in the editor */
