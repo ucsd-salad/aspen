@@ -240,6 +240,7 @@ commands.addCommand('templates:unsync', {
   });
 
 
+
   /** Adding the templates:create command to their respective context menus */
 
   app.contextMenu.addItem({
