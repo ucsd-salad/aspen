@@ -260,39 +260,6 @@ commands.addCommand('templates:unsync', {
   });
 
 
-commands.addCommand('templates:unsync', {
-    label: 'Unsync',
-    execute: () => {
-      // find if the cursor is within a snippet
-      const selection = window.getSelection();
-
-      if (!selection){
-        console.warn("Invalid window selection")
-        return
-      }
-
-      const snippetCheck = snippetHighlighted(selection)
-
-      if (!snippetCheck.highlighted){
-        console.warn("highlighted content was not identified as an instance");
-        return;
-      }
-
-      if (!snippetCheck.startDiv){
-        console.warn("invalid start div for the highlighted content");
-        return;
-      }
-
-      const snippetId = snippetCheck.startDiv.getAttribute('data-snippet-id');
-      if (!snippetId) {
-        console.warn("No snippet ID found.");
-        return;
-      }
-
-      snippetsManager.unsync(snippetId);
-    }
-  });
-
 
   /** Adding the templates:create command to their respective context menus */
 
@@ -313,11 +280,7 @@ commands.addCommand('templates:unsync', {
     selector: '.jp-Notebook',
     rank : 1
   });
-  app.contextMenu.addItem({
-    command: 'templates:unsync',
-    selector: '.jp-Notebook',
-    rank: 1
-  });
+
   app.contextMenu.addItem({
   command: 'templates:unsync',
     selector: '.jp-Notebook',
