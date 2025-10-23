@@ -153,7 +153,8 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
           const dropPos = selection.from;
           const startLine = view.state.doc.lineAt(dropPos).number;
           const endLine = startLine + droppedText.split('\n').length - 1;
-          const templateID = parsedText.templateID;
+          const templateID = parsedText.templateID;    
+          //prevent it from being added, and not look through every snippet
 
           setTimeout(() => {
             if (!notebookTracker?.currentWidget?.context?.path){
