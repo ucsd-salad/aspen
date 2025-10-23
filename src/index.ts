@@ -171,10 +171,11 @@ commands.addCommand("templates:create", {
       const tempDiv = document.createElement('div');
       tempDiv.appendChild(fragment);
 
-      const startCheck = tempDiv.querySelector('.snippet-start-line');
-      const endCheck = tempDiv.querySelector('.snippet-end-line');      
-      console.log(startCheck, endCheck);
-      if (startCheck && endCheck ) {
+      const startCheck = tempDiv.querySelector(".snippet-start-line");
+      const endCheck = tempDiv.querySelector(".snippet-end-line");
+      
+      
+      if (startCheck && endCheck) {
         /**
          * Grab the needed data and pass it into the synch function
          */
