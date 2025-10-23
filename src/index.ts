@@ -1,3 +1,4 @@
+/* eslint-disable curly */
 /* eslint-disable @typescript-eslint/quotes */
 /* eslint-disable prettier/prettier */
 /**
@@ -7,17 +8,24 @@
 import {
   ILayoutRestorer, // Restore widgets layout and state on refresh
   JupyterFrontEnd, // Main JupyterLab application interface
-  JupyterFrontEndPlugin, // Interface for JupyterLab plugins
-} from '@jupyterlab/application'
-import { TemplatesManager } from './TemplatesManager';
-import { ContentsManager } from "@jupyterlab/services";
-import { LibraryWidget } from './LibraryWidget';
-import { SnippetsManager } from './snippetManager';
-import { Synchronization } from './Synchronization'
-import { CodeMirrorExtension } from './CodeMirrorPlugin';
-import { IEditorExtensionRegistry } from '@jupyterlab/codemirror'; // Interface for registering CodeMirror Extensions
-import { INotebookTracker } from "@jupyterlab/notebook"
+  JupyterFrontEndPlugin // Interface for JupyterLab plugins
+} from "@jupyterlab/application"
+import {TemplatesManager} from "./TemplatesManager";
+import {ContentsManager} from "@jupyterlab/services";
+import {LibraryWidget} from "./LibraryWidget";
+import {SnippetsManager} from "./snippetManager";
+import {Synchronization} from "./Synchronization";
+import {CodeMirrorExtension} from "./CodeMirrorPlugin";
+import {IEditorExtensionRegistry} from "@jupyterlab/codemirror"; // Interface for registering CodeMirror Extensions
+import {INotebookTracker} from "@jupyterlab/notebook";
+import { Cell } from '@jupyterlab/cells';
 
+
+function addCellIdAttribute(cell: Cell): void {
+  if (!cell.model || !cell.node) {return;}
+  const cellId = cell.model.id;
+  cell.node.setAttribute('data-cell-id', cellId);
+}
 
 /**
  * Activation function for our extension. Function is called
@@ -41,7 +49,26 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
   libraryWidget.title.iconClass = "jp-SideBar-tabIcon"; 
   libraryWidget.title.caption = "Library display of templates";
   await libraryWidget.loadTemplates();
+
+  notebookTracker.widgetAdded.connect((_, notebookPanel) => {
+    notebookPanel.content.widgets.forEach(cell => {
+    addCellIdAttribute(cell);
+  });
+
+  notebookPanel.content.model?.cells.changed.connect((_, change) => {
+    if (change.type === 'add') {
+      change.newValues.forEach((_, i) => {
+        const cell = notebookPanel.content.widgets[change.newIndex + i];
+        addCellIdAttribute(cell);
+      });
+    }
+  });
+
+});
+
+
   
+
   /**
    * Event Listener for when a template is copied from the library.
    * Before getting saved to the clipboard, we want to attach a marker as well as its ID onto it in JSON format.
@@ -156,10 +183,11 @@ commands.addCommand("templates:create", {
       const tempDiv = document.createElement('div');
       tempDiv.appendChild(fragment);
 
-      const startCheck = tempDiv.querySelector('.snippet-start-line');
-      const endCheck = tempDiv.querySelector('.snippet-end-line');      
-      console.log(startCheck, endCheck);
-      if (startCheck && endCheck ) {
+      const startCheck = tempDiv.querySelector(".snippet-start-line");
+      const endCheck = tempDiv.querySelector(".snippet-end-line");
+      
+      
+      if (startCheck && endCheck) {
         /**
          * Grab the needed data and pass it into the synch function
          */
