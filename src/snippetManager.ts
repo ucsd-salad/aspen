@@ -236,6 +236,7 @@ export class SnippetsManager {
   }
 
 
+
 /**
  * Creates decorations to visually highlight snippets in the editor
  * 
