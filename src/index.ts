@@ -256,7 +256,7 @@ commands.addCommand('templates:unsync', {
 
   app.contextMenu.addItem({
     command: "templates:create",
-    selector: ".jp-FileEditor",
+    selector: ".jp-Notebook",
     rank : 1
   });
 
