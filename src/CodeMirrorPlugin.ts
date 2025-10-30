@@ -138,53 +138,6 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
           });
         }, 0);
         
-        /**
-         * Event listener for paste events
-         * 
-         * Handles when a template is pasted into the editor from the clipboard.
-         * Parses the clipboard data and creates a new snippet instance if it contains
-         * a valid template.
-         
-        view.dom.addEventListener("paste", event => {
-          event.preventDefault();
-  
-          const clipboardContent = event.clipboardData?.getData('application/json');
-          const droppedText = event.clipboardData?.getData('text/plain');
-          console.log("dropped text app/json", clipboardContent);
-          console.log("dropped text text/plain", droppedText);
-  
-          if (!clipboardContent) return;
-          if(!droppedText) return;
-  
-          const parsedText = JSON.parse(clipboardContent);
-          if(!(parsedText.marker === "aspen-template")) return; 
-          
-          const selection = view.state.selection.main;
-          const dropPos = selection.from;
-          const startLine = view.state.doc.lineAt(dropPos).number;
-          const endLine = startLine + droppedText.split('\n').length - 1;
-          console.log("Start line", startLine);
-          console.log("End line,", endLine);
-  
-          const templateId = parsedText.templateID;
-          console.log("The template id associated with the instance", templateId);
-          const cellId : string = notebookTracker.currentWidget.content.activeCell.model.id;
-          const notebookId : string = notebookTracker.currentWidget.context.path
-          snippetsManager.create(view, startLine, endLine, templateId, droppedText,notebookId, cellId);
-  
-          setTimeout(() => {
-            this.decorations = snippetsManager.assignDecorations(view);
-          }, 10); // A small delay to ensure updates are applied after the text is pasted
-        });
-        */
-       
-        /**
-         * Event listener for drop events
-         * 
-         * Handles when a template is dragged and dropped into the editor.
-         * Parses the drop data and creates a new snippet instance if it contains
-         * a valid template.
-         */
         view.dom.addEventListener('drop', event => {
           event.preventDefault();
          
@@ -260,7 +213,7 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
           currentView = null;
         }
       }
-
+      
       /**
        * Updates the plugin state when changes occur in the editor
        * 
@@ -277,15 +230,15 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
         currentView = update.view;
         const cellId = getCellIdFromEditor(update.view);
         if (!cellId){ return; }
+
         const cursorPos = update.state.selection.main.head;
         const cursorLine = update.state.doc.lineAt(cursorPos).number;
-
         const editedSnippets : ISnippet[] = snippetsManager.snippetTracker.filter(s => s.cell_id === cellId);
 
         if (update.docChanged || update.transactions.length > 0) {
           // update snippets
           snippetsManager.update(cellId, update.view, update);
-          this.decorations = snippetsManager.assignDecorations(update.view);
+          this.decorations = snippetsManager.assignDecorations(update.view, cellId);
           
           if (synchronization.syncAction()) {
             console.log("Detected a sync action! returning early and not running diff checks ")
@@ -296,7 +249,6 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
           update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
             for(const snippet of editedSnippets){
               textboxesManager.updateTextboxes(snippet, update, this.view);
-
               const isWhiteSpace = inserted.length > 0 && /^[ \t\r\n]*$/.test(inserted.toString());
               if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line && (!isWhiteSpace)) {
                 let charsInserted = inserted.toString().length
