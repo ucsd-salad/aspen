@@ -392,7 +392,6 @@ export class LibraryWidget extends ReactWidget {
 
 editTemplate = async (id: string, newContent: string) : Promise<void> => {
     try {
-      await(() => {
         const template = this.templateManager.get(id);
         this.templateManager.edit(id, newContent);
         
@@ -441,7 +440,7 @@ editTemplate = async (id: string, newContent: string) : Promise<void> => {
       }
     }
     this.update();
-    });
+
     } catch ( error : unknown ){
       console.error("Failed to edit template - LibWidget call", error);
     }
