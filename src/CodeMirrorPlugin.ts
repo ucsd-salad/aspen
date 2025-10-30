@@ -34,6 +34,14 @@ let currentView: EditorView | null = null;
   return cellElement.getAttribute('data-cell-id') ?? undefined;
 }
 
+function isInsideSnippet(snippetsManager: SnippetsManager, cellId: string, start: number, end: number) {
+  const snippetsInCell = snippetsManager.snippetTracker.filter(s => s.cell_id === cellId);
+
+  // Overlap condition — true means drop is inside existing snippet
+  return snippetsInCell.some(sn =>
+    !(end < sn.start_line || start > sn.end_line)
+  );
+}
 /**
  * 
  * This serves as the main entry point for integrating CodeMirror into the ASPEN extension.
@@ -162,11 +170,15 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
 
             const cellId = getCellIdFromEditor(view);
             if (!cellId){ return; }
+            if (isInsideSnippet(snippetsManager, cellId, startLine, endLine)) {
+            console.warn("Cannot insert snippet inside another snippet");
+            return;
+          }
 
             const notebookId : string = notebookTracker.currentWidget.context.path
-            snippetsManager.update(cellId,currentView!);
-            snippetsManager.create(currentView!, startLine, endLine, templateID, droppedText, notebookId, cellId);
-            snippetsManager.assignDecorations(currentView!, cellId);
+            snippetsManager.update(cellId,view!);
+            snippetsManager.create(view!, startLine, endLine, templateID, droppedText, notebookId, cellId);
+            snippetsManager.assignDecorations(view!, cellId);
 
             // move cursor to end of inserted text, so that there is no selection
             const cursorPos = dropPos + droppedText.length;
@@ -174,28 +186,36 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
               selection: { anchor: cursorPos },
               scrollIntoView: true
             });
-          }, 10); // A small delay to ensure updates are applied after the text is dropped
+          }, 10); 
         });
 
-        document.addEventListener('dragover',event =>{
-          event.preventDefault();
+        view.dom.addEventListener("dragover", e => {
+          const coords = { x: e.clientX, y: e.clientY };
+          const pos = view.posAtCoords(coords);
 
-          const pos = view.posAtCoords({x:event.clientX , y: event.clientY});
+          if (pos === null) return;
 
-          if(pos !== null){
-            const lineNumber = view.state.doc.lineAt(pos).number;
+          const lineNumber = view.state.doc.lineAt(pos).number;
 
-            for(const snippet of snippetsManager.snippetTracker){
-              if(lineNumber >= snippet.start_line && lineNumber <= snippet.end_line){
-                event.dataTransfer!.dropEffect = "none"; 
-                return;
-              }
-            }
+          // get cell id
+          const cellId = getCellIdFromEditor(view);
+          if (!cellId) return;
+
+          // find snippets in this cell
+          const snippetsInCell = snippetsManager.snippetTracker.filter(s => s.cell_id === cellId);
+
+          // detect if cursor is inside any snippet range
+          const insideSnippet = snippetsInCell.some(sn =>
+            lineNumber >= sn.start_line && lineNumber <= sn.end_line
+          );
+
+          if (insideSnippet) {
+            e.preventDefault(); 
+            e.dataTransfer!.dropEffect = "none";
+          } else {
+            e.dataTransfer!.dropEffect = "copy";
           }
-
         });
-
-
         /**
          * Handles the refresh decorations for when the template is deleted 
          * and when the toggle button is clicked.
