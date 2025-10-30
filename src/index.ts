@@ -1,3 +1,4 @@
+/* eslint-disable curly */
 /* eslint-disable @typescript-eslint/quotes */
 /* eslint-disable prettier/prettier */
 /**
@@ -18,6 +19,14 @@ import {Synchronization} from "./Synchronization";
 import {CodeMirrorExtension} from "./CodeMirrorPlugin";
 import {IEditorExtensionRegistry} from "@jupyterlab/codemirror"; // Interface for registering CodeMirror Extensions
 import {INotebookTracker} from "@jupyterlab/notebook";
+import { Cell } from '@jupyterlab/cells';
+
+
+function addCellIdAttribute(cell: Cell): void {
+  if (!cell.model || !cell.node) {return;}
+  const cellId = cell.model.id;
+  cell.node.setAttribute('data-cell-id', cellId);
+}
 
 /**
  * Activation function for our extension. Function is called
@@ -45,7 +54,26 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
   libraryWidget.title.iconClass = "jp-SideBar-tabIcon"; 
   libraryWidget.title.caption = "Library display of templates";
   await libraryWidget.loadTemplates();
+
+  notebookTracker.widgetAdded.connect((_, notebookPanel) => {
+    notebookPanel.content.widgets.forEach(cell => {
+    addCellIdAttribute(cell);
+  });
+
+  notebookPanel.content.model?.cells.changed.connect((_, change) => {
+    if (change.type === 'add') {
+      change.newValues.forEach((_, i) => {
+        const cell = notebookPanel.content.widgets[change.newIndex + i];
+        addCellIdAttribute(cell);
+      });
+    }
+  });
+
+});
+
+
   
+
   /**
    * Event Listener for when a template is copied from the library.
    * Before getting saved to the clipboard, we want to attach a marker as well as its ID onto it in JSON format.
@@ -65,10 +93,8 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
    */
   document.addEventListener("dragstart", (event) => {
     const dragInfo = event.target as HTMLElement;
-    // console.log("What's getting dragged, ", dragInfo);
 
     if (dragInfo.classList.contains("template-snippet")) {
-      // console.log("What's getting dragged is a template");
 
       const templateData = {
         marker: "aspen-template",
@@ -92,24 +118,33 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
   commands.addCommand("templates:create", {
     label: "Save Code Snippet",
     execute: async () => {
-        try {
-            const snippet: string = window.getSelection()?.toString() || "";
-            if (snippet) {
-              const template = await libraryWidget.createTemplate(snippet);
-          
-              if (template) {
-                document.dispatchEvent(new CustomEvent("Save Code Snippet", {
-                  detail: {
-                    snippetText: snippet,
-                    templateID: template.id
-                  }
-                }));
+      try {
+        const snippet = window.getSelection()?.toString().trim() || "";
+        if (!snippet) {
+          console.warn("No code snippet selected.");
+          return;
+        }
+
+        const template = await libraryWidget.createTemplate(snippet);
+        if (!template) {
+          console.error("Failed to create template.");
+          return;
+        }
+
+        document.dispatchEvent(
+          new CustomEvent("Save Code Snippet", {
+            detail: {
+              snippetText: snippet,
+              templateID: template.id
             }
-        }
-        } catch ( error : unknown ) {
-          console.error("Template creation failed.")
-        }
-    },
+          })
+        );
+
+        console.log("Snippet saved successfully:", template.id);
+      } catch (error: unknown) {
+        console.error("Template creation failed:", error);
+      }
+    }
   });
 
   commands.addCommand("templates:push", {
@@ -194,20 +229,10 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
   /** Adding the templates:create command to their respective context menus */
   app.contextMenu.addItem({
     command: "templates:create",
-    selector: ".jp-FileEditor",
-    rank : 1
-  });
-  app.contextMenu.addItem({
-    command: "templates:create",
     selector: ".jp-Notebook",
-    rank: 1
+    rank : 1
   });
 
-  app.contextMenu.addItem({
-    command: "templates:push",
-    selector: ".jp-FileEditor",
-    rank : 1
-  });
   app.contextMenu.addItem({
     command: "templates:push",
     selector: ".jp-Notebook",
@@ -218,6 +243,7 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
     selector: '.jp-Notebook',
     rank: 1
   });
+
   
   /** Registers Library Widget to the right sidebar. */
   app.shell.add(libraryWidget, "right", {rank: 300});
