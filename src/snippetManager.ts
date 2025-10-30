@@ -207,13 +207,6 @@ export class SnippetsManager {
     }
 
 
-  getView(id: string) : EditorView | undefined{
-    for(const [cellId, view] of this.cellMap.entries()){
-      if(cellId === id){
-        return view;
-      }
-    }
-  }
 
   unsync( snippetId: string) : void {
     const snippet = this.snippetTracker.find(s => s.id === snippetId);
@@ -224,10 +217,23 @@ export class SnippetsManager {
     }
 
     this.snippetTracker = this.snippetTracker.filter(s => s.id !== snippetId);
+    const template = this.templatesManager.get(snippet.template_id);
+     if (!template){
+      console.warn("Template not found during unsync");
+      return;
+    }
+    const textboxes = template.textboxes.filter(t => t.snippetId === snippetId);
+    this.removeSnippetTextboxDecos(snippet, textboxes);
+    template.textboxes = template.textboxes.filter(t => t.snippetId !== snippetId);
   }
-  
 
-
+  getView(id: string) : EditorView | undefined{
+    for(const [cellId, view] of this.cellMap.entries()){
+      if(cellId === id){
+        return view;
+      }
+    }
+  }
 
 /**
  * Creates decorations to visually highlight snippets in the editor

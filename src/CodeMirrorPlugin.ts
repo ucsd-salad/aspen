@@ -264,7 +264,9 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
         const cursorLine = update.state.doc.lineAt(cursorPos).number;
         const editedSnippets : ISnippet[] = snippetsManager.snippetTracker.filter(s => s.cell_id === cellId);
 
-        if (!cellId){ return; }
+
+   
+
         if (update.docChanged || update.transactions.length > 0) {
           // update snippets
           snippetsManager.update(cellId, update.view, update);
