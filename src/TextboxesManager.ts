@@ -859,4 +859,49 @@ export class TextboxesManager {
             }
         }
     }
+
+    /**
+     * Compares the textbox content across all snippets and template
+     * @param template - The linked template. 
+     * @param textbox - The textbox that we are comparing with.
+     * 
+     * @returns Boolean whether all textboxes are the same or not 
+     */
+
+    compareAll(template: ITemplate, textbox: ITextbox){
+        // const textboxes = template.textboxes.filter(t => t.line === textbox.line && t.from ===)
+        const snippets = this.snippetsManager.getSnippets(template.id);
+        let textboxes = [];
+
+        // get all textboxes for each snippet
+        for(const snippet of snippets){
+            const sTextbox = this.checkTextboxExists(template, textbox.line, textbox.from, textbox.content, snippet.id);
+            if(sTextbox){
+                textboxes.push(sTextbox);
+            }
+            else{
+                console.log("Textbox not found for snippet: ", snippet);
+            }
+        }
+        console.log("All textboxes found: ", textboxes);
+
+        for(const t of textboxes){
+            if(textbox.content !== t.content){
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /**
+     * Compares the textbox content across all snippets and template
+     * @param template - The linked template. 
+     * @param textbox - The textbox that we are comparing with.
+     * 
+     * @returns Boolean whether all textboxes are the same or not 
+     */
+
+    removeTextboxes(){
+        
+    }
 }
