@@ -1,8 +1,5 @@
-/* eslint-disable prefer-const */
-/* eslint-disable curly */
 /* eslint-disable @typescript-eslint/quotes */
 /* eslint-disable prettier/prettier */
-/* eslint-disable prefer-const */
 
 import { Extension } from '@codemirror/state';
 import {
@@ -87,7 +84,7 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
           }
 
           const cellId = getCellIdFromEditor(currentView!);
-          if (!cellId) return;
+          if (!cellId) {return};
 
           snippetsManager.update(cellId, currentView!);
           snippetsManager.create(
@@ -144,12 +141,12 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
           const dragContent = event.dataTransfer?.getData('application/json');
           const droppedText = event.dataTransfer?.getData('text/plain');
   
-          if (!dragContent) return;
-          if (!droppedText) return;
+          if (!dragContent) {return};
+          if (!droppedText) {return};
           
           const parsedText = JSON.parse(dragContent);
   
-          if(!(parsedText.marker === "aspen-template")) return; 
+          if(!(parsedText.marker === "aspen-template")) {return}; 
   
           const selection = view.state.selection.main;
           const dropPos = selection.from;
@@ -193,13 +190,13 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
           const coords = { x: e.clientX, y: e.clientY };
           const pos = view.posAtCoords(coords);
 
-          if (pos === null) return;
+          if (pos === null) {return}; 
 
           const lineNumber = view.state.doc.lineAt(pos).number;
 
           // get cell id
           const cellId = getCellIdFromEditor(view);
-          if (!cellId) return;
+          if (!cellId) {return};
 
           // find snippets in this cell
           const snippetsInCell = snippetsManager.snippetTracker.filter(s => s.cell_id === cellId);
@@ -231,6 +228,7 @@ export function CodeMirrorExtension(snippetsManager: SnippetsManager, notebookTr
           };
         document.addEventListener('TemplateDeleted',handleEvent);
         document.addEventListener('Toggle Template Highlight',handleEvent);
+
       }
       
       /**
