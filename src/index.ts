@@ -111,9 +111,6 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
 
     }
 
-    //I need to get this but update every time
-    //function here tracking position and its called in update and return the thing/ maybe i just create a function 
-    //this is where the cursor issupposed to be at
   })
 
   /**
