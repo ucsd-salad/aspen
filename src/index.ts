@@ -64,7 +64,21 @@ async function activate(app: JupyterFrontEnd, restorer: ILayoutRestorer, extensi
    *     - getData(format): Retrieves data of the specified format from the clipboard
    *     - clearData([format]): Removes data of the specified format or all formats
    */
+  notebookTracker.widgetAdded.connect((_, notebookPanel) => {
+    notebookPanel.content.widgets.forEach(cell => {
+    addCellIdAttribute(cell);
+  });
 
+  notebookPanel.content.model?.cells.changed.connect((_, change) => {
+    if (change.type === 'add') {
+      change.newValues.forEach((_, i) => {
+        const cell = notebookPanel.content.widgets[change.newIndex + i];
+        addCellIdAttribute(cell);
+      });
+    }
+  });
+
+});
   /**
    * Event Listener for when a template is dragged from the library.
    * 
