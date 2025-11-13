@@ -586,7 +586,6 @@ export class TextboxesManager {
                 }
 
                 if(offset <= 0){
-                    console.log("backward merge");
                     offset = snippetExistingTextbox.from - inserted - sp;
                     this.replace(snippetExistingTextbox, snippet, template!, i, newContent, sp);
 
@@ -603,7 +602,6 @@ export class TextboxesManager {
                     this.merge(template!, snippet.id, i, tp, oldContent, offset, true);
                 }
                 else{
-                    console.log("forward merge");
                     this.replace(snippetExistingTextbox, snippet, template!, i, newContent);
                     const existingTextbox = this.checkTextboxExists(template!, i, sp, newContent, snippet.id, true);
                     if(existingTextbox){
@@ -744,11 +742,13 @@ export class TextboxesManager {
                 const updateFrom = doc.lineAt(fromA).number;
 
                 for(const textbox of textboxes){
+                    // ignore updates for certain textboxes
                     if(this.ignoreUpdate.has(textbox.id)){
                         this.ignoreUpdate.delete(textbox.id);
                         continue;
                     }
                     const textboxLine = (oldSnippetLine + textbox.line);
+                    // skip when the update is after the textbox
                     if(updateFrom > (snippet.start_line + textbox.line)){
                         continue;
                     }
@@ -760,12 +760,16 @@ export class TextboxesManager {
                             textbox.from += delta;
                             textbox.to += delta;
                         }
+                        // edit inside the textbox
                         else if(textbox.from <= updateOffset && updateOffset <= textbox.to){
                             if(inserted.length === 0 && (toA - fromA) > 0){
                                 const textboxLineStart = doc.line(textboxLine).from
                                 const newContent = doc.sliceString(textboxLineStart + textbox.from, textboxLineStart + textbox.to - (toA - fromA));
                                 this.replace(textbox, snippet, template!, textbox.line, newContent);
-                                
+
+                                if(this.compareAll(template!, textbox)){
+                                    this.removeTextboxes(template!, textbox.sharedId);
+                                }
                             }
                             else{
                                 const textboxLineStart = doc.line(textboxLine).from
@@ -899,13 +903,13 @@ export class TextboxesManager {
      * 
      */
 
-    removeTextboxes(template: ITemplate, sharedId: number){
+    private removeTextboxes(template: ITemplate, sharedId: number){
         const textboxes = template.textboxes.filter(t => t.sharedId == sharedId);
         for(const t of textboxes){
             if(t.snippetId){
                 const s = this.snippetsManager.snippetTracker.find(s => s.id == t.snippetId);
                 if(s){
-                    this.snippetsManager.removeTextboxDeco(t.id, s);
+                    requestAnimationFrame(() => this.snippetsManager.removeTextboxDeco(t.id, s));
                 } 
                 else{
                     console.warn("snippet not found, snippet id: ", t.snippetId)
@@ -916,6 +920,7 @@ export class TextboxesManager {
                 const lines = content.split('\n');
                 lines[t.line] = lines[t.line].substring(0, t.from) + t.content + lines[t.line].substring(t.to);
                 template.content = lines.join('\n');
+                this.libraryWidget?.update();
             }
         }
         template.textboxes = template.textboxes.filter(t => t.sharedId !== sharedId);
