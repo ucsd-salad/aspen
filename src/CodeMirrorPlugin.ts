@@ -232,6 +232,7 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
           };
         document.addEventListener('TemplateDeleted',handleEvent);
         document.addEventListener('Toggle Template Highlight',handleEvent);
+
       }
       
       /**
