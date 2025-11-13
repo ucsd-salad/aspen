@@ -894,14 +894,30 @@ export class TextboxesManager {
     }
 
     /**
-     * Compares the textbox content across all snippets and template
-     * @param template - The linked template. 
-     * @param textbox - The textbox that we are comparing with.
+     * Removes textboxes in memory and in interface
+     * @param textbox - The textbox to remove
      * 
-     * @returns Boolean whether all textboxes are the same or not 
      */
 
-    removeTextboxes(){
-        
+    removeTextboxes(template: ITemplate, sharedId: number){
+        const textboxes = template.textboxes.filter(t => t.sharedId == sharedId);
+        for(const t of textboxes){
+            if(t.snippetId){
+                const s = this.snippetsManager.snippetTracker.find(s => s.id == t.snippetId);
+                if(s){
+                    this.snippetsManager.removeTextboxDeco(t.id, s);
+                } 
+                else{
+                    console.warn("snippet not found, snippet id: ", t.snippetId)
+                }
+            }
+            else{
+                const content = this.templatesManager.getContent(template.id, true);
+                const lines = content.split('\n');
+                lines[t.line] = lines[t.line].substring(0, t.from) + t.content + lines[t.line].substring(t.to);
+                template.content = lines.join('\n');
+            }
+        }
+        template.textboxes = template.textboxes.filter(t => t.sharedId !== sharedId);
     }
 }
