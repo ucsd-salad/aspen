@@ -313,17 +313,12 @@ export class SnippetsManager {
         console.log(`Failed to find snippet with ID ${templateId}.`)
         return
       }
-      const correspondingTemplateContent = templateContent.find(template => template.snippetId == snippet.id)
+      const correspondingTemplateContent = templateContent.find(template => template.snippetId === snippet.id)
       if (!correspondingTemplateContent){
         console.log("Could not find the needed template content - in editAll")
         return;
       }
-  
-      // find the editor view ID for the cell
-      //i can get the snippets and the view maybe i get it from snych?? but i need all different views
-      //because i need to update it 
-      //i need to save the correct view as well that is corresponding to that cellid - possibility try and save the editor view
-      //I am accessiing the cell id so therefore the view should be there and should propagate if its the same thing?
+
       let targetView : EditorView | undefined;
       for (const [cellId, view] of this.cellMap.entries()) {
         if (cellId === snippet.cell_id) {
