@@ -55,9 +55,9 @@ export interface ITextbox{
   line: number;
   from: number;
   to: number;
+  sharedId: number 
   templateId: string;
   snippetId?: string;
-  sharedId: number 
 }
 
 // exposing the only needed methods from the ContentsManager API.
