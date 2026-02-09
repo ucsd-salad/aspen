@@ -247,7 +247,6 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
           // console.log("MADE IT PAST THE RETURN")
           update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
             for(const snippet of editedSnippets){
-              textboxesManager.updateTextboxes(snippet, update, this.view);
               const isWhiteSpace = inserted.length > 0 && /^[ \t\r\n]*$/.test(inserted.toString());
               if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line && (!isWhiteSpace)) {
                 let charsInserted = inserted.toString().length

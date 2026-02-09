@@ -454,7 +454,7 @@ editTemplate = async (id: string, newContent: string) : Promise<void> => {
       return;
     }
 
-    const editedTextboxes: { newTextboxContent: string; sharedId: number }[] = [];
+    const editedTextboxes: { newTextboxContent: string; id: number }[] = [];
     const regex = /{{\s*(.*?)\s*}}/g;
     const oldTemplateContent = template.content.split("\n");
     const oldTemplateTextboxes = template.textboxes
@@ -463,7 +463,7 @@ editTemplate = async (id: string, newContent: string) : Promise<void> => {
     //console.log("CURRENT TEXTBOXES ", oldTemplateTextboxes)
     
     // iterate through old template content and populate textbox content
-    const oldTextboxContent : {innerContent: string, startIndex : number, line : number, sharedId : number}[] = []
+    const oldTextboxContent : {innerContent: string, startIndex : number, line : number, id : number}[] = []
     oldTemplateContent.forEach((line, index) => {
       const textboxesContent = [...line.matchAll(regex)]
       //console.log("textboxes found in the old template,  ", textboxesContent);
@@ -490,7 +490,7 @@ editTemplate = async (id: string, newContent: string) : Promise<void> => {
         }
 
         oldTextboxContent.push({
-          innerContent, startIndex, line : index, sharedId: matchingTextbox.sharedId
+          innerContent, startIndex, line : index, id: matchingTextbox.id
         })
       }
     })
@@ -507,9 +507,9 @@ editTemplate = async (id: string, newContent: string) : Promise<void> => {
         for (let i = 0; i < textboxesContent.length; i++){
           let innerContent = textboxesContent[i][1];
           const correspondingTemplateTextbox = template.textboxes
-          .find(textbox => !textbox.snippetId && textbox.line == index && textbox.sharedId == filteredOldTextboxes[i].sharedId)
+          .find(textbox => !textbox.snippetId && textbox.line == index && textbox.id == filteredOldTextboxes[i].id)
           const correspondingSnippetTextbox = template.textboxes
-          .find(textbox => textbox.snippetId == snippet.id && textbox.line == index && textbox.sharedId == correspondingTemplateTextbox?.sharedId)
+          .find(textbox => textbox.snippetId == snippet.id && textbox.line == index && textbox.id == correspondingTemplateTextbox?.id)
                 
           if (!correspondingSnippetTextbox){
             console.log("could not find the corresponding snippet textbox");
@@ -520,7 +520,7 @@ editTemplate = async (id: string, newContent: string) : Promise<void> => {
           console.log(`This textbox was edited! , ${innerContent} + ${filteredOldTextboxes[i].innerContent}`);
           editedTextboxes.push({
             newTextboxContent : innerContent,
-            sharedId : filteredOldTextboxes[i].sharedId
+            id : filteredOldTextboxes[i].id
           });
            
           // MASS UPDATE CASE!
