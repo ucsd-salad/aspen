@@ -1,9 +1,10 @@
 import { diffWords } from 'diff';
 import { TemplatesManager } from './TemplatesManager';
 import { SnippetsManager } from './snippetManager';
-import { ISnippet, ITextbox, ITemplate } from './types';
+import { ISnippet, ITextbox, ITemplate, DiffPosition } from './types';
 // import { EditorView, ViewUpdate }from '@codemirror/view';
 import { LibraryWidget } from './LibraryWidget';
+import { RangeSet } from '@codemirror/state';
 
 /**
  * Class responsible for creating, managing, tracking, and updating textboxes.
@@ -99,29 +100,6 @@ export class TextboxesManager {
      * @param sp - Snippet position: character position of the textbox in the snippet (relative to line).
      * @returns The `from` value of the textbox.
      */
-
-    // TODO: This function can be omitted or modified since we are recalculating and redispatching highlights in each edit
-    /*
-    private calculatePosition(template: ITemplate, snippet: ISnippet, line: number, tp: number, sp: number): number{
-        let from;
-        // Find the textboxes before the given positions in both the snippets and templates
-        let sTextboxesBefore = template.textboxes.filter(t => t.snippetId === snippet.id && t.line === line && t.from < tp);
-        let tTextboxesBefore = template.textboxes.filter(t => !t.snippetId && t.line === line && t.from < tp);
-
-        if(sTextboxesBefore.length > 0){
-            sTextboxesBefore = sTextboxesBefore.sort((a,b) => a.from - b.from);
-            tTextboxesBefore = tTextboxesBefore.sort((a,b) => a.from - b.from);
-
-            let sPrev = sTextboxesBefore[sTextboxesBefore.length - 1];
-            const tPrev = tTextboxesBefore[tTextboxesBefore.length - 1];
-            // Calculate the number of characters between the previous textbox and the current textbox (using the template as the standard)
-            const offset = tp - tPrev.to;
-            from = sPrev.to + offset;
-            return from
-        }
-        return sp
-    }
-    */
 
     /**
      * Helper function to normalize the positions of placeholders when an empty textbox is added to the template.
@@ -242,39 +220,44 @@ export class TextboxesManager {
      */
     
     // TODO: Highlights are only dispatched in replacement and insertion cases and we don't need to handle merging anymore
-    private async snippetTextboxDispatcher(template: ITemplate, editedSnippet: ISnippet, oldContent: string, newContent: string, line: number, sp: number, tp: number, textboxId : number){
+    private async snippetTextboxDispatcher(diffPositions: Map<string, DiffPosition>, template: ITemplate){
         const snippets = this.snippetsManager.getSnippets(template.id);
-        const highlights: ITextbox[] = [];
+        for(const [key, position] of diffPositions.entries()){
+            const { id, original, positions } = position;
+            const [lineStr, tpStr] = key.split(':');
 
-        for(const snippet of snippets){
-            let highlight = {
-                id: textboxId,
-                content: oldContent,
-                line: line,
-                from: sp,
-                to: sp + oldContent.length,
-                templateId: snippet.template_id,
-                snippetId: snippet.id
-            };
-            if(snippet.id === editedSnippet.id){
-                highlight.content = newContent;
-                highlight.to = sp + newContent.length;
-            }
-            highlights.push(highlight);
-            template.textboxes.push(highlight);
-        }  
-        // Batch textbox updates in a set of promises
-        const promises = highlights.map((highlight) => {
-            return this.snippetsManager.applyHighlights(
-                highlight.snippetId!,
-                template!,
-                highlight.line,
-                [highlight.from, highlight.to],
-                highlight.id
-            );
-        });
-        await Promise.all(promises);
-        this.libraryWidget?.update()
+            const line = parseInt(lineStr);
+            const tp = parseInt(tpStr);
+
+            this.snippetsManager.textboxMap.set(id, RangeSet.empty);
+
+            const promises = snippets.map((s) => {
+                const snippetPos = positions.get(s.id);
+                const content = snippetPos?.content ?? original;
+                const from = snippetPos?.pos ?? tp;
+                const to = from + content.length;
+
+                const highlight: ITextbox = {
+                    id: id,
+                    content: content,
+                    line: line,
+                    from: from,
+                    to: to,
+                    templateId: template.id,
+                    snippetId: s.id
+                };
+                console.log("highlight being created: ", highlight);
+                template.textboxes.push(highlight);
+                return this.snippetsManager.applyHighlights(
+                    highlight.snippetId!,
+                    template!,
+                    highlight.line,
+                    [highlight.from, highlight.to],
+                    highlight.id
+                );
+            });
+            await Promise.all(promises);
+        }
     }
 
     /**
@@ -284,8 +267,7 @@ export class TextboxesManager {
      * @param snippet - The snippet to be compared.
      * @param inserted - The amount of characters inserted from the document update. Negative if characters were removed.
      */
-
-    diffCheck(snippet: ISnippet, inserted: number){
+    diffCheck(snippet: ISnippet){
         if(this.ignoreDiff.has(snippet.id)){
             this.ignoreDiff.delete(snippet.id);
             return;
@@ -293,70 +275,93 @@ export class TextboxesManager {
 
         const template = this.templatesManager.get(snippet.template_id);
         if(!template) return;
-        const templateContent = this.templatesManager.getContent(template.id, true);
-        const sLines = snippet.content.split('\n');
-        const tLines = templateContent.split('\n');
-        // reset linked highlights each time
         template.textboxes = template.textboxes.filter(t => !t.snippetId);
-        if(sLines.length !== tLines.length){
+        const snippets = this.snippetsManager.getSnippets(template.id);
+
+        const diffPositions = new Map<string, DiffPosition>();
+        for(const s of snippets){
+            const templateContent = this.templatesManager.getContent(template.id, true);
+            const sLines = s.content.split('\n');
+            const tLines = templateContent.split('\n');
+            if(sLines.length !== tLines.length){
             console.warn("the number of lines in the snippet is different from the number of lines in the template");
             return;
-        }
-
-        for(let i = 0; i < tLines.length; i++){
-            const tLine = tLines[i];
-            const sLine = sLines[i];
-            
-            if(tLine === sLine){
-                continue;
             }
 
-            const diffs = diffWords(tLine, sLine);
-            let sp = 0;
-            let tp = 0;
-            for(let j = 0; j < diffs.length; j++){
-                const diff = diffs[j];
-                if(diff.removed){
-                    // Case 1 : A token was replaced with a new token.
-                    if(j + 1 < diffs.length && diffs[j + 1].added){
-                        console.log(`${diff.value} replaced at position ${sp} with ${diffs[j + 1].value}`);
-                        const textbox = this.checkTextboxExists(template, i, tp);
-                        let textboxId;
-                        if(!textbox){
-                            textboxId = this.generateTextboxId();
-                            this.templateTextboxDispatcher(template, i, tp, diff.value); 
+            for(let i = 0; i < tLines.length; i++){
+                const tLine = tLines[i];
+                const sLine = sLines[i];
+                
+                if(tLine === sLine){
+                    continue;
+                }
+                const diffs = diffWords(tLine, sLine);
+                let sp = 0;
+                let tp = 0;
+                for(let j = 0; j < diffs.length; j++){
+                    const diff = diffs[j];
+                    if(diff.removed){
+                        // Case 1 : A token was replaced with a new token.
+                        if(j + 1 < diffs.length && diffs[j + 1].added){
+                            const key = `${i}:${tp}`;
+                            // console.log(`${diff.value} replaced at position ${sp} with ${diffs[j + 1].value}`);
+
+                        
+                            if(!diffPositions.has(key)){
+                                const textbox = this.checkTextboxExists(template, i, tp);
+                                let textboxId;
+                                if(!textbox){
+                                    textboxId = this.generateTextboxId();
+                                    this.templateTextboxDispatcher(template, i, tp, diff.value); 
+                                }
+                                else{
+                                    textboxId = textbox.id;
+                                    console.log("textbox exists: ", textboxId);
+                                    this.snippetsManager.textboxMap.set(textbox.id, RangeSet.empty);
+                                }
+
+                                diffPositions.set(key, {
+                                    id: textboxId,
+                                    original: diff.value,
+                                    positions: new Map(), 
+                                });
+                            }
+
+                            diffPositions.get(key)!.positions.set(s.id, {
+                                content: diffs[j + 1].value,
+                                pos: sp
+                            });
+
+                            // Increment the snippet pointer and template pointers accordingly and increment j since we handle diffs[j + 1] in this case
+                            sp += diffs[j + 1].value.length;
+                            tp += diffs[j].value.length;
+                            j += 1;
+                            continue;
                         }
                         else{
-                            textboxId = textbox.id;
-                        }
-                        this.snippetTextboxDispatcher(template, snippet, diff.value, diffs[j + 1].value, i, sp, tp, textboxId);
-                        // Increment the snippet pointer and template pointers accordingly and increment j since we handle diffs[j + 1] in this case
-                        sp += diffs[j + 1].value.length;
-                        tp += diffs[j].value.length;
-                        j += 1;
-                        continue;
+                            // Case 2 : A token was deleted
+                            console.log(`${diff.value} removed at position ${sp}`);
+                            // TODO: Deletion case -> grey out text instead of adding a textbox/highlight to indicate a removal
+                            // Only increment the the template pointer
+                            tp += diff.value.length - 1;
+                        } 
+                    }
+                    else if(diff.added){
+                        // Case 3 : A new token was inserted.
+                        console.log(`${diff.value} added at position ${sp}`);
+                        // TODO: Insertion case -> add a green highlight to indicate an addition 
+                        // Incrememnt the template pointer by 2 to normalize
+                        tp += 2;
                     }
                     else{
-                        // Case 2 : A token was deleted
-                        console.log(`${diff.value} removed at position ${sp}`);
-                        // TODO: Deletion case -> grey out text instead of adding a textbox/highlight to indicate a removal
-                        // Only increment the the template pointer
-                        tp += diff.value.length - 1;
-                    } 
-                }
-                else if(diff.added){
-                    // Case 3 : A new token was inserted.
-                    console.log(`${diff.value} added at position ${sp}`);
-                    // TODO: Insertion case -> add a green highlight to indicate an addition 
-                    // Incrememnt the template pointer by 2 to normalize
-                    tp += 2;
-                }
-                else{
-                    sp += diff.value.length;
-                    tp += diff.value.length;
+                        sp += diff.value.length;
+                        tp += diff.value.length;
+                    }
                 }
             }
         }
+        console.log("diffPositions: ", diffPositions);
+        this.snippetTextboxDispatcher(diffPositions, template);
         // After all textboxes have been created, update the template content with placeholders
         // TODO: We only need to add placeholders/textboxes during the replacement case so this logic can be moved in that code block
         requestAnimationFrame(() => {
@@ -370,7 +375,7 @@ export class TextboxesManager {
             }
         });
     }
-
+   
     /**
      * Updates the positions of all textboxes in a particular snippet when the document is updated.
      * @param snippet - The snippet that is being updated.

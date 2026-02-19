@@ -247,13 +247,12 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
           // console.log("MADE IT PAST THE RETURN")
           update.changes.iterChanges((fromA, toA, fromB, toB, inserted) => {
             for(const snippet of editedSnippets){
-              const isWhiteSpace = inserted.length > 0 && /^[ \t\r\n]*$/.test(inserted.toString());
-              if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line && (!isWhiteSpace)) {
+              if(cursorLine >= snippet.start_line && cursorLine <= snippet.end_line){
                 let charsInserted = inserted.toString().length
                 if(charsInserted === 0){
                   charsInserted = fromA - toA;
                 }
-                textboxesManager.diffCheck(snippet, charsInserted);
+                textboxesManager.diffCheck(snippet);
               }
             }
           });

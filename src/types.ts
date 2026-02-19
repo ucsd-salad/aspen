@@ -66,3 +66,9 @@ export interface IContentsManager {
   get(path: string, options?: Contents.IFetchOptions | undefined): Promise<Contents.IModel>
   rename(path: string, newPath: string): Promise<Contents.IModel>
 }
+
+export type DiffPosition = {
+  id: number;
+  original: string;
+  positions: Map<string, {content: string, pos: number}>;
+}

@@ -3,7 +3,7 @@
 /* eslint-disable prettier/prettier */
 /* eslint-disable @typescript-eslint/quotes */
 /* eslint-disable prettier/prettier */
-import { RangeSetBuilder, StateEffect, Range, StateField, Annotation } from '@codemirror/state';
+import { RangeSetBuilder, StateEffect, RangeSet, StateField, Annotation } from '@codemirror/state';
 import { ContentsManager } from "@jupyterlab/services";
 import { TemplatesManager } from './TemplatesManager';
 import { ISnippet, ITemplate, ITextbox } from "./types";
@@ -49,9 +49,9 @@ export const textboxStateField = StateField.define<DecorationSet>({
 export class SnippetsManager {
   public snippetTracker: ISnippet[]; /** Array to keep track of all active snippets */
   public cellMap: Map<string,EditorView>; /** Map to associate editor views with their unique cell IDs */
+  public textboxMap: Map<number, RangeSet<Decoration>>; /** Map to help track textbox decorations for updates */
   private templatesManager : TemplatesManager;
-  private textboxMap: Map<number, Range<Decoration>>; /** Map to help track textbox decorations for updates */
-
+  
   /**
    * Initializes a new instance of the SnippetsManager
    */
@@ -59,9 +59,8 @@ export class SnippetsManager {
     this.snippetTracker = [];
     this.cellMap = new Map();
     this.templatesManager = templates;
-    this.textboxMap = new Map<number, Range<Decoration>>();
+    this.textboxMap = new Map<number, RangeSet<Decoration>>();
     
-
     //this.contentsManager = contentsManager;
     /**Purpose: If the template is deleted it will call deleteSnippets */
     document.addEventListener('TemplateDeleted', (event: Event) => {
@@ -428,6 +427,7 @@ export class SnippetsManager {
    * @param updateDoc - Optional flag indicating whether the changes dispatched should update the document or not. Only true for empty textboxes which require an additional space(s).
    */
 
+  // TO-DO: Update so that oldDecos is a set of decorations per textbox id, recalculate all each time there's an update
   async applyHighlights(snippetId: string, template: ITemplate, line: number, charRange: number[], textboxId: number, updateDoc?: boolean) {
     const snippet = this.snippetTracker.find(s => s.id === snippetId);
     const targetView = this.getView(snippet!.cell_id);
@@ -435,46 +435,18 @@ export class SnippetsManager {
     if (!snippet || !targetView) {
       return Decoration.none;
     }
-
     return new Promise((resolve) => {
       requestAnimationFrame(() => {
-        const currDecos = targetView.state.field(textboxStateField);
+        const currDecos = this.textboxMap.get(textboxId);
+        if(!currDecos){
+          console.warn("Curr decos not found");
+          return;
+        }
         
         const doc = targetView.state.doc;
         const targetLine = doc.line(snippet.start_line + line);
         let from = targetLine.from + charRange[0];
         let to = targetLine.from + charRange[1];
-
-        const oldDeco = this.textboxMap.get(textboxId);
-        if(oldDeco){
-          this.textboxMap.delete(textboxId);
-        }
-
-        let updatedDecos = currDecos.update({
-          filter: (from, to, value) => {
-            return value.spec.textboxId !== textboxId;
-          }
-        });
-
-        let docChange;
-        if(updateDoc){
-          if(charRange[0] !== charRange[1]){
-            docChange = {from: from - 1, to: from - 1, insert: "  "};
-          }
-          else{
-            docChange = {from: from, to: to, insert: " "};
-            to += 1;
-          }
-        }
-
-        const newTargetLineTo = docChange ? targetLine.to + docChange.insert.length : targetLine.to;
-
-        if(to > newTargetLineTo){
-          to -= 1 
-          if(from === to){
-            from -= 1;
-          }
-        }
 
         const color = this.hexToRgba(template.color) || '#7a7a7a83'
 
@@ -486,18 +458,24 @@ export class SnippetsManager {
           textboxId: textboxId
         }).range(from, to);
 
-        updatedDecos = updatedDecos.update({
+        const updatedDecos = currDecos.update({
           add: [newDeco]
         });
   
-        this.textboxMap.set(textboxId, newDeco);
+        this.textboxMap.set(textboxId, updatedDecos);
 
-        const validatedDecos = this.validateHighlights(snippet, updatedDecos) || updatedDecos;
-        targetView.dispatch({
-          effects: updateTextboxEffect.of(validatedDecos),
-          changes: docChange
+        // const validatedDecos = this.validateHighlights(snippet, updatedDecos) || updatedDecos;
+        /*
+        console.log("current decorations in updatedDecos: \n");
+        updatedDecos.between(0, targetView.state.doc.length, (from, to, value) => {
+          console.log(from, to, value);
         });
-        resolve(validatedDecos);
+        console.log("textboxMap: ", this.textboxMap);
+        */
+        targetView.dispatch({
+          effects: updateTextboxEffect.of(updatedDecos),
+        });
+        resolve(updatedDecos);
       });
     });
   }
