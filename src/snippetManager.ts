@@ -6,7 +6,7 @@
 import { RangeSetBuilder, StateEffect, RangeSet, StateField, Annotation } from '@codemirror/state';
 import { ContentsManager } from "@jupyterlab/services";
 import { TemplatesManager } from './TemplatesManager';
-import { ISnippet, ITemplate, ITextbox } from "./types";
+import { ISnippet, ITextbox } from "./types";
 import { FormattedContent } from './LibraryWidget';
 import {
   Decoration,
@@ -406,7 +406,7 @@ export class SnippetsManager {
     return updatedDecos;
   }
 
-  private hexToRgba(hex: string): string {
+  public hexToRgba(hex: string): string {
     hex = hex.replace(/^#/, '');
 
     const r = parseInt(hex.slice(0, 2), 16);
@@ -428,6 +428,8 @@ export class SnippetsManager {
    */
 
   // TO-DO: Update so that oldDecos is a set of decorations per textbox id, recalculate all each time there's an update
+
+  /*
   async applyHighlights(snippetId: string, template: ITemplate, line: number, charRange: number[], textboxId: number, updateDoc?: boolean) {
     const snippet = this.snippetTracker.find(s => s.id === snippetId);
     const targetView = this.getView(snippet!.cell_id);
@@ -442,26 +444,8 @@ export class SnippetsManager {
           console.warn("Curr decos not found");
           return;
         }
-        
-        const doc = targetView.state.doc;
-        const targetLine = doc.line(snippet.start_line + line);
-        let from = targetLine.from + charRange[0];
-        let to = targetLine.from + charRange[1];
 
-        const color = this.hexToRgba(template.color) || '#7a7a7a83'
-
-        const newDeco = Decoration.mark({
-          attributes: {
-            style : `background-color: ${color}`
-          },
-          inclusive: false,
-          textboxId: textboxId
-        }).range(from, to);
-
-        const updatedDecos = currDecos.update({
-          add: [newDeco]
-        });
-  
+        const
         this.textboxMap.set(textboxId, updatedDecos);
 
         // const validatedDecos = this.validateHighlights(snippet, updatedDecos) || updatedDecos;
@@ -471,7 +455,7 @@ export class SnippetsManager {
           console.log(from, to, value);
         });
         console.log("textboxMap: ", this.textboxMap);
-        */
+
         targetView.dispatch({
           effects: updateTextboxEffect.of(updatedDecos),
         });
@@ -479,7 +463,7 @@ export class SnippetsManager {
       });
     });
   }
-
+    */
   /**
    * Function to delete a particular textbox decoration. 
    * 

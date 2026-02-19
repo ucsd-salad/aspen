@@ -252,7 +252,7 @@ export function CodeMirrorExtension(synchronization : Synchronization, snippetsM
                 if(charsInserted === 0){
                   charsInserted = fromA - toA;
                 }
-                textboxesManager.diffCheck(snippet);
+                textboxesManager.diffCheck(snippet, update.view);
               }
             }
           });

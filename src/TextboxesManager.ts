@@ -1,10 +1,11 @@
 import { diffWords } from 'diff';
 import { TemplatesManager } from './TemplatesManager';
-import { SnippetsManager } from './snippetManager';
+import { SnippetsManager, updateTextboxEffect } from './snippetManager';
 import { ISnippet, ITextbox, ITemplate, DiffPosition } from './types';
 // import { EditorView, ViewUpdate }from '@codemirror/view';
 import { LibraryWidget } from './LibraryWidget';
-import { RangeSet } from '@codemirror/state';
+import { RangeSet, } from '@codemirror/state';
+import { Decoration, EditorView } from '@codemirror/view';
 
 /**
  * Class responsible for creating, managing, tracking, and updating textboxes.
@@ -219,9 +220,16 @@ export class TextboxesManager {
      * @param spaceBefore - Optional parameter indicating whether the textbox was created with a space before the insertion. 
      */
     
-    // TODO: Highlights are only dispatched in replacement and insertion cases and we don't need to handle merging anymore
-    private async snippetTextboxDispatcher(diffPositions: Map<string, DiffPosition>, template: ITemplate){
+    // TO-DO: Get each snippets view vs passing one view in 
+    private async snippetTextboxDispatcher(diffPositions: Map<string, DiffPosition>, template: ITemplate, view: EditorView){
         const snippets = this.snippetsManager.getSnippets(template.id);
+        const textboxMap = this.snippetsManager.textboxMap;
+        type Pending = {
+            view: EditorView,
+            decos: RangeSet<Decoration>;
+        }
+        const viewDecos = new Map<EditorView, RangeSet<Decoration>>();
+        const pending: Pending[] = [];
         for(const [key, position] of diffPositions.entries()){
             const { id, original, positions } = position;
             const [lineStr, tpStr] = key.split(':');
@@ -229,9 +237,8 @@ export class TextboxesManager {
             const line = parseInt(lineStr);
             const tp = parseInt(tpStr);
 
-            this.snippetsManager.textboxMap.set(id, RangeSet.empty);
-
-            const promises = snippets.map((s) => {
+            textboxMap.set(id, RangeSet.empty);
+            for(const s of snippets){
                 const snippetPos = positions.get(s.id);
                 const content = snippetPos?.content ?? original;
                 const from = snippetPos?.pos ?? tp;
@@ -248,16 +255,51 @@ export class TextboxesManager {
                 };
                 console.log("highlight being created: ", highlight);
                 template.textboxes.push(highlight);
-                return this.snippetsManager.applyHighlights(
-                    highlight.snippetId!,
-                    template!,
-                    highlight.line,
-                    [highlight.from, highlight.to],
-                    highlight.id
-                );
-            });
-            await Promise.all(promises);
+
+                const doc = view.state.doc;
+                const targetLine = doc.line(s.start_line + line);
+                let absFrom = targetLine.from + from;
+                let absTo = targetLine.from + to;
+                const color = this.snippetsManager.hexToRgba(template.color) || '#7a7a7a83'
+
+                const newDeco = Decoration.mark({
+                attributes: {
+                    style : `background-color: ${color}`,
+                },
+                inclusive: false,
+                textboxId: id
+                }).range(absFrom, absTo);
+                
+                const existing = viewDecos.get(view) ?? RangeSet.empty;
+                viewDecos.set(view, existing.update({add: [newDeco]}));
+
+                const currDecos = textboxMap.get(id);
+                if(!currDecos){
+                    console.warn("Curr decos not found");
+                    continue;
+                }
+                const updatedDecos = currDecos.update({
+                    add: [newDeco]
+                });
+                textboxMap.set(id, updatedDecos);
+
+                for(const [view, decos] of viewDecos.entries()){
+                    pending.push({view, decos});
+                }
+            }
         }
+
+        console.log("pending highlights: ", pending);
+        await new Promise<void>((resolve) => {
+            requestAnimationFrame(() => {
+                for(const {view, decos} of pending){
+                    view.dispatch({
+                        effects: updateTextboxEffect.of(decos),
+                    });
+                }
+                resolve();
+            });
+        });
     }
 
     /**
@@ -267,7 +309,7 @@ export class TextboxesManager {
      * @param snippet - The snippet to be compared.
      * @param inserted - The amount of characters inserted from the document update. Negative if characters were removed.
      */
-    diffCheck(snippet: ISnippet){
+    diffCheck(snippet: ISnippet, view: EditorView){
         if(this.ignoreDiff.has(snippet.id)){
             this.ignoreDiff.delete(snippet.id);
             return;
@@ -361,7 +403,7 @@ export class TextboxesManager {
             }
         }
         console.log("diffPositions: ", diffPositions);
-        this.snippetTextboxDispatcher(diffPositions, template);
+        this.snippetTextboxDispatcher(diffPositions, template, view);
         // After all textboxes have been created, update the template content with placeholders
         // TODO: We only need to add placeholders/textboxes during the replacement case so this logic can be moved in that code block
         requestAnimationFrame(() => {
@@ -493,6 +535,7 @@ export class TextboxesManager {
             textboxMap.get(t.line)!.push(textbox);
         }
 
+        /*
         for(const k of textboxMap.keys()){
             const arr = textboxMap.get(k);
             for(const t of arr!){
@@ -506,5 +549,6 @@ export class TextboxesManager {
                 );
             }
         }
+        */
     }
 }
