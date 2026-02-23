@@ -16,8 +16,6 @@ import {
 } from '@codemirror/view';
 import { getTriggeredByCtrlEnter, setTriggeredByCtrlEnter } from './customkeyBinds';
 
-
-
 /**
  * SnippetsManager Class
  * 

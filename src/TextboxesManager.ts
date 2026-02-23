@@ -54,32 +54,13 @@ export class TextboxesManager {
      * @returns The textbox that is found. If a textbox is not found, `undefined` is returned instead.
      */
 
-    // TODO: Function will have to be deleted or modified since we are recalculating
-    /*
-    private checkTextboxExists(template: ITemplate, line: number, position: number, content: string, snippetId?: string, checkContent?: boolean): ITextbox | undefined{
-        let textboxes = template.textboxes.filter(t => t.line === line);
-        if(snippetId){
-            textboxes = textboxes.filter(t => t.snippetId === snippetId);
-        }
-        for(const t of textboxes){
-            if(t.from === position || (t.from <= position && t.to >= position + content.length) || t.to === position || t.to === position + content.length){
-                if(checkContent){
-                    if(t.content !== content){
-                        return t;
-                    }
-                    continue;
-                }
-                else{
-                    return t;
-                }
-            }
-        }
-        return;
-    }
-    */
-
-    private checkTextboxExists(template: ITemplate, line: number, from: number): ITextbox | undefined{
-        let textboxes = template.textboxes.filter(t => t.line === line && t.from === from && !t.snippetId);
+    private checkTextboxExists(template: ITemplate, line: number, from: number, to: number): ITextbox | undefined{
+        let textboxes = template.textboxes.filter(t => t.line === line && 
+            (t.from == from
+            || t.to == from + to
+            || t.from <= from + to && t.to >= from) 
+            && !t.snippetId);
+        
         if(textboxes.length > 1){
             console.warn("More than one textbox at the same position: ", textboxes);
             return;
@@ -138,20 +119,20 @@ export class TextboxesManager {
      */
 
     private addPlaceholders(template: ITemplate): string{
-        const textboxes = template.textboxes.filter(t => !t.snippetId).map(t => ({ ...t }));;
+        const textboxes = template.textboxes.filter(t => !t.snippetId).map(t => ({ ...t }));
         const content = this.templatesManager.getContent(template.id, true);
         const lines = content.split('\n');
 
         // Map the tokens/textboxes by line. Each line is mapped to an array of textboxes in that line
-        const tokensByLine = new Map<number, ITextbox[]>();
+        const tokenslineMap = new Map<number, ITextbox[]>();
         for(const textbox of textboxes){
-            if(!tokensByLine.has(textbox.line)){
-                tokensByLine.set(textbox.line, []);
+            if(!tokenslineMap.has(textbox.line)){
+                tokenslineMap.set(textbox.line, []);
             }
-            tokensByLine.get(textbox.line)!.push(textbox);
+            tokenslineMap.get(textbox.line)!.push(textbox);
         }
 
-        for(let[i, lineTokens] of tokensByLine.entries()){
+        for(let[i, lineTokens] of tokenslineMap.entries()){
             if(i < 0 || i >= lines.length) continue;
 
             let line = lines[i];
@@ -185,19 +166,27 @@ export class TextboxesManager {
      * 
      */
 
-    // TODO: Textboxes are only added to the template during replacements
-    private templateTextboxDispatcher(template: ITemplate, line: number, position: number, content: string){
-        // Check to prevent extra textboxes from being created
+    
+    private templateTextboxDispatcher(template: ITemplate, line: number, position: number, content: string, id: number){
+        // Extra checks to prevent overlapping textboxes from being created
         if(template.textboxes.find(t => t.line === line && (t.from === position))) return;
-
-        const existingTemplateTextbox = template.textboxes.find(t => t.line === line && (t.to === position + content.length));
-        if(existingTemplateTextbox){
-            if(position < existingTemplateTextbox.from){
-                template.textboxes = template.textboxes.filter(t => t.id !== existingTemplateTextbox.id);
+        const overlapping = template.textboxes.filter(t => t.line === line && 
+            (t.from == position
+            || t.to == position + content.length
+            || t.from <= position + content.length && t.to >= position) 
+            && !t.snippetId);
+    
+        if (overlapping.length > 0){
+            const largest = overlapping.sort((a, b) => (b.to - b.from) - (a.to - a.from))[0];
+            if(largest.content.length > content.length){
+                template.textboxes = template.textboxes.filter(t => !overlapping.includes(t) || t == largest);
+                return;
             }
+            template.textboxes = template.textboxes.filter(t => !overlapping.includes(t))
         }
+
         const textbox = {
-            id: this.generateTextboxId(),
+            id: id,
             content: content,
             line: line,
             from: position,
@@ -220,8 +209,8 @@ export class TextboxesManager {
      * @param spaceBefore - Optional parameter indicating whether the textbox was created with a space before the insertion. 
      */
     
-    // TO-DO: Get each snippets view vs passing one view in 
-    private async snippetTextboxDispatcher(diffPositions: Map<string, DiffPosition>, template: ITemplate, view: EditorView){
+    // TODO: Get each snippets view vs passing one view in 
+    private async dispatchHighlights(diffPositions: Map<string, DiffPosition>, template: ITemplate, view: EditorView){
         const snippets = this.snippetsManager.getSnippets(template.id);
         const textboxMap = this.snippetsManager.textboxMap;
         type Pending = {
@@ -289,7 +278,7 @@ export class TextboxesManager {
             }
         }
 
-        console.log("pending highlights: ", pending);
+        console.log("# of pending highlights: ", pending.length);
         await new Promise<void>((resolve) => {
             requestAnimationFrame(() => {
                 for(const {view, decos} of pending){
@@ -346,19 +335,23 @@ export class TextboxesManager {
                         // Case 1 : A token was replaced with a new token.
                         if(j + 1 < diffs.length && diffs[j + 1].added){
                             const key = `${i}:${tp}`;
-                            // console.log(`${diff.value} replaced at position ${sp} with ${diffs[j + 1].value}`);
+                            console.log(`${diff.value} replaced at position ${sp} with ${diffs[j + 1].value}`);
 
-                        
                             if(!diffPositions.has(key)){
-                                const textbox = this.checkTextboxExists(template, i, tp);
+                                const textbox = this.checkTextboxExists(template, i, tp, tp + diff.value.length);
+        
                                 let textboxId;
                                 if(!textbox){
                                     textboxId = this.generateTextboxId();
-                                    this.templateTextboxDispatcher(template, i, tp, diff.value); 
+                                    this.templateTextboxDispatcher(template, i, tp, diff.value, textboxId); 
                                 }
                                 else{
+                                    console.log("textboxes:", template.textboxes);
                                     textboxId = textbox.id;
-                                    console.log("textbox exists: ", textboxId);
+                                    if(diff.value.length > textbox.content.length){
+                                        textbox.content = diff.value;
+                                        textbox.to = textbox.from + textbox.content.length;
+                                    }
                                     this.snippetsManager.textboxMap.set(textbox.id, RangeSet.empty);
                                 }
 
@@ -402,8 +395,8 @@ export class TextboxesManager {
                 }
             }
         }
-        console.log("diffPositions: ", diffPositions);
-        this.snippetTextboxDispatcher(diffPositions, template, view);
+        
+        this.dispatchHighlights(diffPositions, template, view);
         // After all textboxes have been created, update the template content with placeholders
         // TODO: We only need to add placeholders/textboxes during the replacement case so this logic can be moved in that code block
         requestAnimationFrame(() => {
